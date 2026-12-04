@@ -576,6 +576,9 @@
         dayOffset = 0;
       },
       getDayOffset: function () { return dayOffset; },
+      getCurrentSlotInfo: function (almanac, weather) {
+        return pickPainting(almanac, weather);
+      },
       getCatalogCount: function () { return catalog.length; },
       isCatalogLoaded: function () { return catalogLoaded; },
       render

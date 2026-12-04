@@ -1,7 +1,7 @@
 {
-  "name": "浮生画匣 · Living Frame",
-  "short_name": "浮生画匣",
-  "description": "与现实天象、节气与音乐联动的活体画框",
+  "name": "浮生画匣 · 名画呼吸",
+  "short_name": "名画呼吸",
+  "description": "365 日高清世界名画与实时逐小时气象活体画框",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#EFEAE0",

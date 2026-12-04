@@ -1,5 +1,5 @@
 (function () {
-  const STORAGE_PREFS_KEY = 'lf_prefs_v2';
+  const STORAGE_PREFS_KEY = 'lf_prefs_v3';
 
   function loadPrefs() {
     try {
@@ -17,30 +17,13 @@
 
   const saved = loadPrefs();
   const prefs = {
-    workIndex: typeof saved.workIndex === 'number' ? saved.workIndex : 0,
     matMode: saved.matMode || 'auto',
-    rotateMins: typeof saved.rotateMins === 'number' ? saved.rotateMins : 15,
-    autoMusicSwitch: saved.autoMusicSwitch !== undefined ? saved.autoMusicSwitch : true,
     nightDim: saved.nightDim !== undefined ? saved.nightDim : true
   };
 
-  // Initialize the 6 living exhibits
-  const works = [
-    window.LF.createInkArt(),
-    window.LF.createPixelArt(),
-    window.LF.createMasterpieceArt(),
-    window.LF.createCatArt(),
-    window.LF.createMusicArt(),
-    window.LF.createDailyArt()
-  ];
+  // Dedicated 365-Day Living Masterpiece Exhibit
+  const masterpiece = window.LF.createMasterpieceArt();
 
-  const MUSIC_INDEX = 4;
-
-  let activeIndex = Math.max(0, Math.min(works.length - 1, prefs.workIndex));
-  let previousWorkBeforeMusic = activeIndex === MUSIC_INDEX ? 0 : activeIndex;
-  let autoSwitchedToMusic = false;
-  let musicStopTimer = null;
-  let lastRotateAt = Date.now();
   let drawerOpen = false;
   let fadeTimer = null;
   let toastTimer = null;
@@ -49,9 +32,7 @@
   const canvas = document.getElementById('artCanvas');
   const ctx = canvas.getContext('2d');
   const aperture = document.getElementById('aperture');
-  const workTitleEl = document.getElementById('workTitle');
-  const workSubtitleEl = document.getElementById('workSubtitle');
-  const workDotsEl = document.getElementById('workDots');
+  const workNoEl = document.getElementById('workNo');
   const placardMetaEl = document.getElementById('placardMeta');
   const placardTimeEl = document.getElementById('placardTime');
   const demoBadgeEl = document.getElementById('demoBadge');
@@ -61,11 +42,7 @@
   const drawer = document.getElementById('drawer');
   const drawerBackdrop = document.getElementById('drawerBackdrop');
   const btnCloseDrawer = document.getElementById('btnCloseDrawer');
-  const artworkPills = document.getElementById('artworkPills');
-  const subStyleSection = document.getElementById('subStyleSection');
-  const subStyleLabel = document.getElementById('subStyleLabel');
-  const subStyleHint = document.getElementById('subStyleHint');
-  const subStylePills = document.getElementById('subStylePills');
+  const galleryControlsEl = document.getElementById('galleryControls');
   const quoteChannelPills = document.getElementById('quoteChannelPills');
   const btnNextQuote = document.getElementById('btnNextQuote');
   const customQuoteInput = document.getElementById('customQuoteInput');
@@ -74,12 +51,6 @@
   const forecastStripEl = document.getElementById('forecastStrip');
   const matPills = document.getElementById('matPills');
   const weatherStatusLabel = document.getElementById('weatherStatusLabel');
-  const musicStatusLabel = document.getElementById('musicStatusLabel');
-  const btnAutoMusic = document.getElementById('btnAutoMusic');
-  const btnMusicDemo = document.getElementById('btnMusicDemo');
-  const btnMicToggle = document.getElementById('btnMicToggle');
-  const btnCyclePalette = document.getElementById('btnCyclePalette');
-  const btnRotate = document.getElementById('btnRotate');
   const btnNightDim = document.getElementById('btnNightDim');
   const currentCityLabel = document.getElementById('currentCityLabel');
   const cityPresetsEl = document.getElementById('cityPresets');
@@ -111,120 +82,89 @@
 
   function resolveMatTheme(weather) {
     if (prefs.matMode !== 'auto') return prefs.matMode;
-    const id = works[activeIndex].id;
-    if (id === 'music') return 'ink';
     if (weather.hour >= 19.2 || weather.hour < 6.0) return 'ink';
     return 'paper';
   }
 
-  function renderSubStyleControls() {
-    const work = works[activeIndex];
-    subStylePills.innerHTML = '';
+  function crossfadeAction(fn, toastMsg) {
+    canvas.classList.add('is-fading');
+    if (fadeTimer) clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(function () {
+      fn();
+      updateUI();
+      canvas.classList.remove('is-fading');
+      if (toastMsg) showToast(toastMsg);
+    }, 200);
+  }
 
-    if (work.id === 'masterpiece') {
-      subStyleSection.style.display = '';
-      subStyleLabel.textContent = '名画呼吸 · 365 日高清馆藏与装裱';
-      subStyleHint.textContent = '1686P 原画级像素 · 随昼夜晴雨实时光影调整';
-      const cur = work.getStyle();
-      const opts = [
-        { k: 'daily365', label: '365日一画（实时光影）' },
-        { k: 'weather365', label: '按实时天象换画' }
-      ];
-      for (let i = 0; i < opts.length; i++) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pill' + (cur === opts[i].k ? ' active' : '');
-        b.textContent = opts[i].label;
-        b.addEventListener('click', function () {
-          work.setStyle(opts[i].k);
-          renderSubStyleControls();
-          showToast('名画模式：' + opts[i].label);
-        });
-        subStylePills.appendChild(b);
-      }
-
-      const fitCur = work.getFit();
-      const fitToggle = document.createElement('button');
-      fitToggle.type = 'button';
-      fitToggle.className = 'pill' + (fitCur === 'gallery' ? ' active' : '');
-      fitToggle.textContent = fitCur === 'gallery' ? '画幅：完整原画装裱' : '画幅：满屏沉浸裁切';
-      fitToggle.addEventListener('click', function () {
-        const nextFit = work.getFit() === 'gallery' ? 'immersive' : 'gallery';
-        work.setFit(nextFit);
-        renderSubStyleControls();
-        showToast(nextFit === 'gallery' ? '完整原画装裱（1:1 高清无裁切）' : '满屏沉浸模式（1686P 高分）');
+  function renderGalleryControls() {
+    galleryControlsEl.innerHTML = '';
+    const cur = masterpiece.getStyle();
+    const modeOpts = [
+      { k: 'daily365', label: '365日一画（实时光影）' },
+      { k: 'weather365', label: '按实时天象换画' }
+    ];
+    for (let i = 0; i < modeOpts.length; i++) {
+      const opt = modeOpts[i];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (cur === opt.k ? ' active' : '');
+      b.textContent = opt.label;
+      b.addEventListener('click', function () {
+        crossfadeAction(function () { masterpiece.setStyle(opt.k); }, '名画模式：' + opt.label);
       });
-      subStylePills.appendChild(fitToggle);
+      galleryControlsEl.appendChild(b);
+    }
 
-      const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = 'pill';
-      prevBtn.textContent = '上一幅';
-      prevBtn.addEventListener('click', function () {
-        work.stepDay(-1);
-        renderSubStyleControls();
-        showToast('已切换至上一幅馆藏');
+    const fitCur = masterpiece.getFit();
+    const fitBtn = document.createElement('button');
+    fitBtn.type = 'button';
+    fitBtn.className = 'pill' + (fitCur === 'gallery' ? ' active' : '');
+    fitBtn.textContent = fitCur === 'gallery' ? '画幅：完整原画装裱' : '画幅：满屏沉浸裁切';
+    fitBtn.addEventListener('click', function () {
+      const nextFit = masterpiece.getFit() === 'gallery' ? 'immersive' : 'gallery';
+      masterpiece.setFit(nextFit);
+      updateUI();
+      showToast(nextFit === 'gallery' ? '完整原画装裱（1:1 高清无裁切）' : '满屏沉浸模式（1686P 高分）');
+    });
+    galleryControlsEl.appendChild(fitBtn);
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'pill';
+    prevBtn.textContent = '上一幅';
+    prevBtn.addEventListener('click', function () {
+      crossfadeAction(function () { masterpiece.stepDay(-1); }, '上一幅馆藏');
+    });
+    galleryControlsEl.appendChild(prevBtn);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'pill';
+    nextBtn.textContent = '下一幅';
+    nextBtn.addEventListener('click', function () {
+      crossfadeAction(function () { masterpiece.stepDay(1); }, '下一幅馆藏');
+    });
+    galleryControlsEl.appendChild(nextBtn);
+
+    const randBtn = document.createElement('button');
+    randBtn.type = 'button';
+    randBtn.className = 'pill';
+    randBtn.textContent = '随机漫游';
+    randBtn.addEventListener('click', function () {
+      crossfadeAction(function () { masterpiece.randomDay(); }, '从 365 幅馆藏中随机抽取一幅');
+    });
+    galleryControlsEl.appendChild(randBtn);
+
+    if (masterpiece.getDayOffset() !== 0) {
+      const todayBtn = document.createElement('button');
+      todayBtn.type = 'button';
+      todayBtn.className = 'pill accent-active';
+      todayBtn.textContent = '回到今日';
+      todayBtn.addEventListener('click', function () {
+        crossfadeAction(function () { masterpiece.resetToday(); }, '已回到今日专属馆藏');
       });
-      subStylePills.appendChild(prevBtn);
-
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'pill';
-      nextBtn.textContent = '下一幅';
-      nextBtn.addEventListener('click', function () {
-        work.stepDay(1);
-        renderSubStyleControls();
-        showToast('已切换至下一幅馆藏');
-      });
-      subStylePills.appendChild(nextBtn);
-
-      const randBtn = document.createElement('button');
-      randBtn.type = 'button';
-      randBtn.className = 'pill';
-      randBtn.textContent = '随机漫游';
-      randBtn.addEventListener('click', function () {
-        work.randomDay();
-        renderSubStyleControls();
-        showToast('从 365 幅馆藏中随机抽取一幅');
-      });
-      subStylePills.appendChild(randBtn);
-
-      if (work.getDayOffset() !== 0) {
-        const todayBtn = document.createElement('button');
-        todayBtn.type = 'button';
-        todayBtn.className = 'pill accent-active';
-        todayBtn.textContent = '回到今日';
-        todayBtn.addEventListener('click', function () {
-          work.resetToday();
-          renderSubStyleControls();
-          showToast('已回到今日专属馆藏');
-        });
-        subStylePills.appendChild(todayBtn);
-      }
-    } else if (work.id === 'cat') {
-      subStyleSection.style.display = '';
-      subStyleLabel.textContent = '窗边有猫 · 领养毛色';
-      subStyleHint.textContent = '轻触画面里的小猫可以撸猫打呼噜';
-      const cur = work.getCoat();
-      const opts = [
-        { k: 'black', label: '墨墨 · 黑猫' },
-        { k: 'ginger', label: '橘子 · 暖橘猫' },
-        { k: 'cream', label: '雪团 · 奶白猫' }
-      ];
-      for (let i = 0; i < opts.length; i++) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pill' + (cur === opts[i].k ? ' active' : '');
-        b.textContent = opts[i].label;
-        b.addEventListener('click', function () {
-          work.setCoat(opts[i].k);
-          renderSubStyleControls();
-          showToast('已领养：' + opts[i].label);
-        });
-        subStylePills.appendChild(b);
-      }
-    } else {
-      subStyleSection.style.display = 'none';
+      galleryControlsEl.appendChild(todayBtn);
     }
   }
 
@@ -249,187 +189,10 @@
         }
         window.LF.quotes.setChannel(ch.id);
         renderQuoteChannels();
-        showToast('语录频道：' + ch.label);
+        showToast('名言频道：' + ch.label);
       });
       quoteChannelPills.appendChild(b);
     }
-  }
-
-  function updateUI() {
-    const weather = window.LF.weather.getSnapshot();
-    const now = new Date();
-    const almanac = window.LF.almanac.getAlmanac(now, weather.condition, weather.hour);
-    const work = works[activeIndex];
-    const track = window.LF.audio.getTrackInfo();
-
-    document.body.setAttribute('data-mat', resolveMatTheme(weather));
-
-    workTitleEl.textContent = work.title;
-    workSubtitleEl.textContent = work.subtitle;
-
-    const dots = workDotsEl.querySelectorAll('.work-dot');
-    for (let i = 0; i < dots.length; i++) {
-      if (i === activeIndex) dots[i].classList.add('active');
-      else dots[i].classList.remove('active');
-    }
-
-    if (work.id === 'music' && track.playing) {
-      placardMetaEl.textContent = track.title + (track.artist ? ' · ' + track.artist : '');
-    } else {
-      placardMetaEl.textContent =
-        weather.cityName + ' · ' + weather.conditionCn + ' ' + weather.tempC + '° · ' + almanac.solarTerm.name;
-    }
-
-    const rawDispHour = typeof weather.displayHour === 'number' ? weather.displayHour : (now.getHours() + now.getMinutes() / 60);
-    const displayH = Math.floor(rawDispHour) % 24;
-    const displayM = Math.floor((rawDispHour - Math.floor(rawDispHour)) * 60) % 60;
-    placardTimeEl.textContent = String(displayH).padStart(2, '0') + ':' + String(displayM).padStart(2, '0');
-
-    if (weather.isDemo) {
-      demoBadgeEl.textContent = weather.demoLabel;
-      demoBadgeEl.classList.add('visible');
-    } else {
-      demoBadgeEl.classList.remove('visible');
-    }
-
-    const realHour = now.getHours() + now.getMinutes() / 60;
-    const shouldDim = prefs.nightDim && !weather.isDemo && (realHour >= 23.0 || realHour < 6.25);
-    nightVeilEl.style.opacity = shouldDim ? '0.36' : '0';
-
-    const wBtns = artworkPills.querySelectorAll('.pill');
-    for (let i = 0; i < wBtns.length; i++) {
-      if (Number(wBtns[i].getAttribute('data-work')) === activeIndex) wBtns[i].classList.add('active');
-      else wBtns[i].classList.remove('active');
-    }
-
-    const dBtns = demoPills.querySelectorAll('.pill');
-    for (let i = 0; i < dBtns.length; i++) {
-      if (dBtns[i].getAttribute('data-demo') === weather.demoKey) dBtns[i].classList.add('active');
-      else dBtns[i].classList.remove('active');
-    }
-
-    const mBtns = matPills.querySelectorAll('.pill');
-    for (let i = 0; i < mBtns.length; i++) {
-      if (mBtns[i].getAttribute('data-mat') === prefs.matMode) mBtns[i].classList.add('active');
-      else mBtns[i].classList.remove('active');
-    }
-
-    renderSubStyleControls();
-    renderQuoteChannels();
-    renderForecastStrip(weather);
-
-    weatherStatusLabel.textContent = weather.nextChangeSummary || (
-      weather.isLiveData ? '已同步 Open-Meteo 实时天气' : '使用本地缓存天象（离线可用）'
-    );
-
-    currentCityLabel.textContent = weather.cityName;
-
-    const micErr = window.LF.audio.getMicError();
-    if (micErr) {
-      musicStatusLabel.textContent = micErr;
-    } else if (track.mode === 'mac') {
-      musicStatusLabel.textContent = 'Mac 播放中：' + track.title;
-    } else if (track.mode === 'mic') {
-      musicStatusLabel.textContent = 'iPad 麦克风实时拾音中';
-    } else if (track.mode === 'demo') {
-      musicStatusLabel.textContent = '试听律动演示中';
-    } else if (track.macConnected) {
-      musicStatusLabel.textContent = '已连接 Mac · 等待音乐播放';
-    } else {
-      musicStatusLabel.textContent = '独立运行模式';
-    }
-
-    btnAutoMusic.textContent = '听歌自动切音浪：' + (prefs.autoMusicSwitch ? '开' : '关');
-    btnAutoMusic.classList.toggle('active', prefs.autoMusicSwitch);
-    btnMusicDemo.classList.toggle('accent-active', track.mode === 'demo');
-    btnMicToggle.textContent = track.micActive ? '关闭环境拾音' : '开启环境拾音';
-    btnMicToggle.classList.toggle('accent-active', track.micActive);
-
-    btnRotate.textContent =
-      prefs.rotateMins === 0 ? '自动轮展：关' : '自动轮展：每' + prefs.rotateMins + '分钟';
-    btnRotate.classList.toggle('active', prefs.rotateMins > 0);
-
-    btnNightDim.textContent = '深夜微光护眼：' + (prefs.nightDim ? '开' : '关');
-    btnNightDim.classList.toggle('active', prefs.nightDim);
-  }
-
-  function switchWork(nextIdx, options) {
-    const opts = options || {};
-    const target = ((nextIdx % works.length) + works.length) % works.length;
-    if (target === activeIndex && !opts.force) return;
-
-    if (!opts.fromMusicAuto) {
-      autoSwitchedToMusic = false;
-      if (target !== MUSIC_INDEX) previousWorkBeforeMusic = target;
-    }
-
-    canvas.classList.add('is-fading');
-    if (fadeTimer) clearTimeout(fadeTimer);
-    fadeTimer = setTimeout(function () {
-      activeIndex = target;
-      prefs.workIndex = activeIndex;
-      savePrefs(prefs);
-      lastRotateAt = Date.now();
-      updateUI();
-      canvas.classList.remove('is-fading');
-      if (!opts.silent) {
-        showToast(works[activeIndex].title + ' · ' + works[activeIndex].subtitle.split('·')[0].trim());
-      }
-    }, 240);
-  }
-
-  function setDrawerOpen(open) {
-    drawerOpen = Boolean(open);
-    drawer.classList.toggle('open', drawerOpen);
-    drawerBackdrop.classList.toggle('open', drawerOpen);
-    if (drawerOpen) updateUI();
-  }
-
-  // Handle interactive canvas tap (e.g., petting the cat on 《窗边有猫》)
-  function tryHandleCanvasTap(clientX, clientY) {
-    const work = works[activeIndex];
-    if (!work || typeof work.handleTap !== 'function') return false;
-    const rect = aperture.getBoundingClientRect();
-    const nx = (clientX - rect.left) / rect.width;
-    const ny = (clientY - rect.top) / rect.height;
-    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false;
-    const res = work.handleTap(nx, ny);
-    if (res && res.consumed) {
-      if (res.message) showToast(res.message);
-      return true;
-    }
-    return false;
-  }
-
-  // Mac music auto-switching
-  window.LF.audio.onChange(function (track) {
-    updateUI();
-    if (!prefs.autoMusicSwitch) return;
-
-    if (track.mode === 'mac' && track.playing) {
-      if (musicStopTimer) {
-        clearTimeout(musicStopTimer);
-        musicStopTimer = null;
-      }
-      if (activeIndex !== MUSIC_INDEX) {
-        previousWorkBeforeMusic = activeIndex;
-        autoSwitchedToMusic = true;
-        switchWork(MUSIC_INDEX, { fromMusicAuto: true, silent: false });
-      }
-    } else if (autoSwitchedToMusic && !track.playing && activeIndex === MUSIC_INDEX) {
-      if (musicStopTimer) clearTimeout(musicStopTimer);
-      musicStopTimer = setTimeout(function () {
-        if (!window.LF.audio.getTrackInfo().playing && autoSwitchedToMusic) {
-          autoSwitchedToMusic = false;
-          switchWork(previousWorkBeforeMusic, { fromMusicAuto: true, silent: true });
-        }
-      }, 15000);
-    }
-  });
-
-  window.LF.weather.onChange(function () { updateUI(); });
-  if (window.LF.quotes) {
-    window.LF.quotes.onChange(function () { renderQuoteChannels(); });
   }
 
   function renderForecastStrip(weather) {
@@ -447,7 +210,12 @@
       const isSelected = weather.isForecastPreview
         ? weather.previewSlotIndex === slot.index
         : (!weather.isDemo && slot.isNow);
-      const hasRain = slot.precipMm >= 0.1 || slot.condition === 'rain' || slot.condition === 'heavy_rain' || slot.condition === 'storm' || slot.condition === 'snow';
+      const hasRain =
+        slot.precipMm >= 0.1 ||
+        slot.condition === 'rain' ||
+        slot.condition === 'heavy_rain' ||
+        slot.condition === 'storm' ||
+        slot.condition === 'snow';
 
       const chip = document.createElement('button');
       chip.type = 'button';
@@ -478,6 +246,75 @@
     }
   }
 
+  function updateUI() {
+    const weather = window.LF.weather.getSnapshot();
+    const now = new Date();
+    const almanac = window.LF.almanac.getAlmanac(now, weather.condition, weather.hour);
+    const slotInfo = masterpiece.getCurrentSlotInfo(almanac, weather);
+
+    document.body.setAttribute('data-mat', resolveMatTheme(weather));
+
+    workNoEl.textContent =
+      'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount;
+
+    placardMetaEl.textContent =
+      weather.cityName + ' · ' + weather.conditionCn + ' ' + weather.tempC + '° · ' + almanac.solarTerm.name;
+
+    const rawDispHour = typeof weather.displayHour === 'number'
+      ? weather.displayHour
+      : (now.getHours() + now.getMinutes() / 60);
+    const displayH = Math.floor(rawDispHour) % 24;
+    const displayM = Math.floor((rawDispHour - Math.floor(rawDispHour)) * 60) % 60;
+    placardTimeEl.textContent = String(displayH).padStart(2, '0') + ':' + String(displayM).padStart(2, '0');
+
+    if (weather.isDemo) {
+      demoBadgeEl.textContent = weather.demoLabel;
+      demoBadgeEl.classList.add('visible');
+    } else {
+      demoBadgeEl.classList.remove('visible');
+    }
+
+    const realHour = now.getHours() + now.getMinutes() / 60;
+    const shouldDim = prefs.nightDim && !weather.isDemo && (realHour >= 23.0 || realHour < 6.25);
+    nightVeilEl.style.opacity = shouldDim ? '0.36' : '0';
+
+    const dBtns = demoPills.querySelectorAll('.pill');
+    for (let i = 0; i < dBtns.length; i++) {
+      if (dBtns[i].getAttribute('data-demo') === weather.demoKey) dBtns[i].classList.add('active');
+      else dBtns[i].classList.remove('active');
+    }
+
+    const mBtns = matPills.querySelectorAll('[data-mat]');
+    for (let i = 0; i < mBtns.length; i++) {
+      if (mBtns[i].getAttribute('data-mat') === prefs.matMode) mBtns[i].classList.add('active');
+      else mBtns[i].classList.remove('active');
+    }
+
+    renderGalleryControls();
+    renderQuoteChannels();
+    renderForecastStrip(weather);
+
+    weatherStatusLabel.textContent = weather.nextChangeSummary || (
+      weather.isLiveData ? '已同步 Open-Meteo 实时天气' : '使用本地缓存天象（离线可用）'
+    );
+    currentCityLabel.textContent = weather.cityName;
+
+    btnNightDim.textContent = '深夜微光护眼：' + (prefs.nightDim ? '开' : '关');
+    btnNightDim.classList.toggle('active', prefs.nightDim);
+  }
+
+  function setDrawerOpen(open) {
+    drawerOpen = Boolean(open);
+    drawer.classList.toggle('open', drawerOpen);
+    drawerBackdrop.classList.toggle('open', drawerOpen);
+    if (drawerOpen) updateUI();
+  }
+
+  window.LF.weather.onChange(function () { updateUI(); });
+  if (window.LF.quotes) {
+    window.LF.quotes.onChange(function () { renderQuoteChannels(); });
+  }
+
   function renderCityPresets() {
     const presets = window.LF.weather.PRESET_CITIES;
     const current = window.LF.weather.getSnapshot().cityName;
@@ -501,16 +338,10 @@
   btnCloseDrawer.addEventListener('click', function () { setDrawerOpen(false); });
   drawerBackdrop.addEventListener('click', function () { setDrawerOpen(false); });
 
-  artworkPills.addEventListener('click', function (e) {
-    const btn = e.target.closest('[data-work]');
-    if (!btn) return;
-    switchWork(Number(btn.getAttribute('data-work')));
-  });
-
   btnNextQuote.addEventListener('click', function () {
     if (window.LF.quotes) {
       window.LF.quotes.nextQuote();
-      showToast('已换一句新语录');
+      showToast('已换一句新名言');
     }
   });
 
@@ -527,7 +358,7 @@
     if (window.LF.quotes.addCustomQuote(text, source)) {
       customQuoteInput.value = '';
       renderQuoteChannels();
-      showToast('已存入私藏语录并立即展出');
+      showToast('已存入私藏名言并立即展出');
     }
   }
 
@@ -549,42 +380,6 @@
     if (!btn) return;
     prefs.matMode = btn.getAttribute('data-mat');
     savePrefs(prefs);
-    updateUI();
-  });
-
-  btnAutoMusic.addEventListener('click', function () {
-    prefs.autoMusicSwitch = !prefs.autoMusicSwitch;
-    savePrefs(prefs);
-    updateUI();
-  });
-
-  btnMusicDemo.addEventListener('click', function () {
-    const cur = window.LF.audio.getTrackInfo().mode === 'demo';
-    window.LF.audio.setDemoPlaying(!cur);
-    if (!cur && activeIndex !== MUSIC_INDEX) {
-      switchWork(MUSIC_INDEX);
-    }
-  });
-
-  btnMicToggle.addEventListener('click', function () {
-    window.LF.audio.toggleMic().then(function (ok) {
-      if (ok && activeIndex !== MUSIC_INDEX) switchWork(MUSIC_INDEX);
-      updateUI();
-    });
-  });
-
-  btnCyclePalette.addEventListener('click', function () {
-    window.LF.audio.cyclePalette();
-    if (activeIndex !== MUSIC_INDEX) switchWork(MUSIC_INDEX);
-    showToast('矿彩色盘：' + window.LF.audio.getTrackInfo().palette.name);
-  });
-
-  const ROTATE_STEPS = [0, 5, 15, 30];
-  btnRotate.addEventListener('click', function () {
-    const idx = ROTATE_STEPS.indexOf(prefs.rotateMins);
-    prefs.rotateMins = ROTATE_STEPS[(idx + 1) % ROTATE_STEPS.length];
-    savePrefs(prefs);
-    lastRotateAt = Date.now();
     updateUI();
   });
 
@@ -626,7 +421,7 @@
     if (e.key === 'Enter') doCitySearch();
   });
 
-  // Touch swipe & tap gestures on main frame
+  // Touch swipe flips smoothly through the 365 museum paintings; tap opens curator drawer
   let touchStartX = 0;
   let touchStartY = 0;
   let touchStartTime = 0;
@@ -643,38 +438,36 @@
   frameShell.addEventListener('touchend', function (e) {
     if (drawerOpen) return;
     if (e.changedTouches.length !== 1) return;
-    const endX = e.changedTouches[0].clientX;
-    const endY = e.changedTouches[0].clientY;
-    const dx = endX - touchStartX;
-    const dy = endY - touchStartY;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
     const dt = Date.now() - touchStartTime;
 
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) {
-      switchWork(dx < 0 ? activeIndex + 1 : activeIndex - 1);
+      const delta = dx < 0 ? 1 : -1;
+      crossfadeAction(function () { masterpiece.stepDay(delta); }, delta > 0 ? '下一幅馆藏' : '上一幅馆藏');
     } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 350) {
-      if (!tryHandleCanvasTap(endX, endY)) {
-        setDrawerOpen(true);
-      }
+      setDrawerOpen(true);
     }
   }, { passive: true });
 
-  // Desktop click & keyboard navigation
-  frameShell.addEventListener('click', function (e) {
+  frameShell.addEventListener('click', function () {
     if (Date.now() - touchStartTime < 450) return;
-    if (!drawerOpen && tryHandleCanvasTap(e.clientX, e.clientY)) return;
     setDrawerOpen(!drawerOpen);
   });
 
   window.addEventListener('keydown', function (e) {
     if (document.activeElement === citySearchInput || document.activeElement === customQuoteInput) return;
-    if (e.key === 'ArrowRight') switchWork(activeIndex + 1);
-    else if (e.key === 'ArrowLeft') switchWork(activeIndex - 1);
-    else if (e.key === 'Escape') setDrawerOpen(false);
-    else if (e.key === ' ' || e.key === 'm' || e.key === 'M') {
+    if (e.key === 'ArrowRight') {
+      crossfadeAction(function () { masterpiece.stepDay(1); }, '下一幅馆藏');
+    } else if (e.key === 'ArrowLeft') {
+      crossfadeAction(function () { masterpiece.stepDay(-1); }, '上一幅馆藏');
+    } else if (e.key === '0') {
+      crossfadeAction(function () { masterpiece.resetToday(); }, '已回到今日专属馆藏');
+    } else if (e.key === 'Escape') {
+      setDrawerOpen(false);
+    } else if (e.key === ' ' || e.key === 'm' || e.key === 'M') {
       e.preventDefault();
       setDrawerOpen(!drawerOpen);
-    } else if (e.key >= '1' && e.key <= String(works.length)) {
-      switchWork(Number(e.key) - 1);
     }
   });
 
@@ -687,26 +480,17 @@
     aperture.style.transform = 'translate3d(' + o[0] + 'px, ' + o[1] + 'px, 0)';
   }, 5 * 60 * 1000);
 
-  // Clock refresh & auto-rotate check every 15 seconds
-  setInterval(function () {
-    updateUI();
-    if (prefs.rotateMins > 0 && !autoSwitchedToMusic && !drawerOpen) {
-      const elapsed = Date.now() - lastRotateAt;
-      if (elapsed >= prefs.rotateMins * 60 * 1000) {
-        // Rotate among all non-music exhibits
-        const scenicOrder = [0, 1, 2, 3, 5];
-        const pos = scenicOrder.indexOf(activeIndex);
-        const nextWork = scenicOrder[(pos + 1) % scenicOrder.length];
-        switchWork(nextWork, { silent: true });
-      }
-    }
-  }, 15000);
+  // Refresh clock & live painting number every 15 seconds
+  setInterval(updateUI, 15000);
 
-  // Fetch local Mac LAN hint if served from Mac companion server (skip on static GitHub Pages)
+  // Also refresh UI once masterpieces-365.json finishes loading
+  setTimeout(updateUI, 800);
+
+  // Environment hint
   const isStaticPages = window.location && /\.github\.io$/i.test(window.location.hostname);
   if (isStaticPages) {
     lanHintEl.innerHTML =
-      '当前运行在 <b>HTTPS 独立云端版</b>：点 Safari 分享 → <b>添加到主屏幕</b> 即可全屏离线常亮，并可直接开启「环境拾音」。在《窗边有猫》里轻点小猫可抚摸互动。';
+      '当前运行在 <b>HTTPS 独立云端版</b>：点 Safari 分享 → <b>添加到主屏幕</b> 即可全屏常亮；左右滑动可翻看 365 日馆藏。';
   } else {
     fetch('./api/info')
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -721,14 +505,12 @@
       .catch(function () {});
   }
 
-  // Register Service Worker for standalone offline PWA capability
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js').catch(function () {});
     });
   }
 
-  // Main animation loop
   let startTs = 0;
   function frameLoop(ts) {
     if (!startTs) startTs = ts;
@@ -742,14 +524,11 @@
       const weather = window.LF.weather.getSnapshot();
       const now = new Date();
       const almanac = window.LF.almanac.getAlmanac(now, weather.condition, weather.hour);
-      const audioFrame = window.LF.audio.sampleFrame(t);
-      const trackInfo = window.LF.audio.getTrackInfo();
 
-      works[activeIndex].render(ctx, w, h, t, {
+      masterpiece.render(ctx, w, h, t, {
         weather,
         almanac,
-        audioFrame,
-        trackInfo
+        audioFrame: { energy: 0 }
       });
     }
 
@@ -764,7 +543,6 @@
   renderCityPresets();
   resizeCanvas();
   window.LF.weather.start();
-  window.LF.audio.start();
   updateUI();
   requestAnimationFrame(frameLoop);
 })();

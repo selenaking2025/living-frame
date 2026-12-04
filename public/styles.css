@@ -151,26 +151,12 @@ body {
   white-space: nowrap;
 }
 
-.work-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transform: translateY(-2px);
-}
-
-.work-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--mat-sub);
-  opacity: 0.32;
-  transition: opacity 0.35s ease, transform 0.35s ease, background-color 0.35s ease;
-}
-
-.work-dot.active {
-  opacity: 0.95;
-  background: var(--accent);
-  transform: scale(1.25);
+.work-no {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(10px, 1.5vw, 12px);
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  opacity: 0.88;
 }
 
 .placard-right {

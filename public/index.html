@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="浮生画匣">
+  <meta name="apple-mobile-web-app-title" content="名画呼吸">
   <meta name="theme-color" content="#14161A">
-  <title>浮生画匣 · Living Frame</title>
+  <title>浮生画匣 · 名画呼吸</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
@@ -15,26 +15,19 @@
 </head>
 <body data-mat="paper">
   <main class="frame-shell" id="frameShell">
-    <section class="aperture" id="aperture" aria-label="活体艺术画布">
+    <section class="aperture" id="aperture" aria-label="名画呼吸 · 365日活体馆藏">
       <canvas class="art-canvas" id="artCanvas"></canvas>
     </section>
 
     <footer class="placard" id="placard">
       <div class="placard-left">
-        <h1 class="work-title" id="workTitle">山居晴雨</h1>
-        <div class="work-dots" id="workDots" aria-hidden="true">
-          <span class="work-dot active"></span>
-          <span class="work-dot"></span>
-          <span class="work-dot"></span>
-          <span class="work-dot"></span>
-          <span class="work-dot"></span>
-          <span class="work-dot"></span>
-        </div>
+        <h1 class="work-title" id="workTitle">名画呼吸</h1>
+        <span class="work-no" id="workNo">NO. 337 / 365</span>
       </div>
       <div class="placard-right">
         <span class="demo-badge" id="demoBadge">预览</span>
-        <span class="placard-meta" id="placardMeta">上海 · 微云 18°</span>
-        <span class="placard-time" id="placardTime">20:48</span>
+        <span class="placard-meta" id="placardMeta">上海 · 晴朗 19°</span>
+        <span class="placard-time" id="placardTime">16:42</span>
       </div>
     </footer>
   </main>
@@ -46,44 +39,16 @@
   <aside class="drawer" id="drawer" aria-label="策展控制面板">
     <div class="drawer-handle"></div>
     <div class="drawer-header">
-      <h2 class="drawer-title">浮生画匣 · 策展台</h2>
+      <h2 class="drawer-title">名画呼吸 · 馆藏策展台</h2>
       <button class="drawer-close" id="btnCloseDrawer" type="button">收起</button>
     </div>
 
     <div class="ctrl-section">
       <div class="ctrl-label">
-        <span>展品画作（左右滑动画面可随时切换）</span>
-        <span id="workSubtitle">东方新水墨 · 实时天象山水</span>
+        <span>365 日高清馆藏与装裱（左右滑动画面可翻看前后馆藏）</span>
+        <span>1686P 原画级像素</span>
       </div>
-      <div class="pill-row" id="artworkPills">
-        <button class="pill active" data-work="0" type="button">山居晴雨 · 水墨</button>
-        <button class="pill" data-work="1" type="button">窗外有城 · 像素</button>
-        <button class="pill" data-work="2" type="button">名画呼吸 · 馆藏</button>
-        <button class="pill" data-work="3" type="button">窗边有猫 · 互动</button>
-        <button class="pill" data-work="4" type="button">浮世音浪 · 音乐</button>
-        <button class="pill" data-work="5" type="button">今日展签 · 海报</button>
-      </div>
-    </div>
-
-    <!-- Contextual options for Masterpiece / Cinema / Cat -->
-    <div class="ctrl-section" id="subStyleSection" style="display:none;">
-      <div class="ctrl-label">
-        <span id="subStyleLabel">当前展品风格</span>
-        <span id="subStyleHint"></span>
-      </div>
-      <div class="pill-row" id="subStylePills"></div>
-    </div>
-
-    <div class="ctrl-section">
-      <div class="ctrl-label">
-        <span>策展语录频道（名言 / 台词 / 猫咪哲学 / 诗词）</span>
-        <button class="pill" id="btnNextQuote" type="button" style="padding:3px 10px;font-size:11px;">换一句</button>
-      </div>
-      <div class="pill-row" id="quoteChannelPills"></div>
-      <div class="city-search-row">
-        <input class="city-input" id="customQuoteInput" type="text" placeholder="写一句自己的私藏名言或留言（可加“— 出处”）">
-        <button class="pill" id="btnAddCustomQuote" type="button">存入私藏</button>
-      </div>
+      <div class="pill-row" id="galleryControls"></div>
     </div>
 
     <div class="ctrl-section">
@@ -105,29 +70,25 @@
 
     <div class="ctrl-section">
       <div class="ctrl-label">
-        <span>音乐画布联动</span>
-        <span id="musicStatusLabel">独立模式</span>
+        <span>策展名言频道</span>
+        <button class="pill" id="btnNextQuote" type="button" style="padding:3px 10px;font-size:11px;">换一句</button>
       </div>
-      <div class="pill-row">
-        <button class="pill active" id="btnAutoMusic" type="button">听歌自动切音浪：开</button>
-        <button class="pill" id="btnMusicDemo" type="button">试听律动演示</button>
-        <button class="pill" id="btnMicToggle" type="button">开启环境拾音</button>
-        <button class="pill" id="btnCyclePalette" type="button">换一套矿彩色盘</button>
+      <div class="pill-row" id="quoteChannelPills"></div>
+      <div class="city-search-row">
+        <input class="city-input" id="customQuoteInput" type="text" placeholder="写一句自己的私藏名言或留言（可加“— 出处”）">
+        <button class="pill" id="btnAddCustomQuote" type="button">存入私藏</button>
       </div>
     </div>
 
     <div class="ctrl-section">
       <div class="ctrl-label">
-        <span>装裱卡纸与轮展</span>
+        <span>画框卡纸与深夜护眼</span>
       </div>
       <div class="pill-row" id="matPills">
         <button class="pill active" data-mat="auto" type="button">卡纸：随昼夜自动</button>
         <button class="pill" data-mat="paper" type="button">宣纸白</button>
         <button class="pill" data-mat="stone" type="button">美术馆灰</button>
         <button class="pill" data-mat="ink" type="button">深夜墨</button>
-      </div>
-      <div class="pill-row" style="margin-top:8px;">
-        <button class="pill" id="btnRotate" type="button">自动轮展：每15分钟</button>
         <button class="pill active" id="btnNightDim" type="button">深夜微光护眼：开</button>
       </div>
     </div>
@@ -146,20 +107,14 @@
     </div>
 
     <div class="status-note" id="lanHint">
-      轻点画面任意处呼出或收起策展台 · 左右滑动切换画作 · 在《窗边有猫》里轻点小猫可直接抚摸互动。
+      轻点画面任意处呼出或收起策展台 · 左右滑动翻看 365 日馆藏真迹 · 添加到 iPad 主屏幕即可全屏无边框常亮。
     </div>
   </aside>
 
   <script src="./js/almanac.js"></script>
   <script src="./js/quotes.js"></script>
   <script src="./js/weather.js"></script>
-  <script src="./js/audio.js"></script>
-  <script src="./js/art-ink.js"></script>
-  <script src="./js/art-pixel.js"></script>
   <script src="./js/art-masterpiece.js"></script>
-  <script src="./js/art-cat.js"></script>
-  <script src="./js/art-music.js"></script>
-  <script src="./js/art-daily.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

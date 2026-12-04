@@ -5,11 +5,9 @@
   const STORAGE_CUSTOM_KEY = 'lf_custom_quotes_v1';
 
   const CHANNELS = [
-    { id: 'auto', label: '智能随画匹配' },
-    { id: 'cinema', label: '电影台词' },
-    { id: 'literature', label: '文学与哲学' },
     { id: 'art', label: '艺术与设计' },
-    { id: 'cat', label: '猫咪哲学' },
+    { id: 'literature', label: '文学与哲学' },
+    { id: 'cinema', label: '电影台词' },
     { id: 'science', label: '科学与宇宙' },
     { id: 'poetry', label: '古诗词' },
     { id: 'custom', label: '我的私藏' }
@@ -70,9 +68,11 @@
   function loadChannel() {
     try {
       const v = localStorage.getItem(STORAGE_CHANNEL_KEY);
-      if (v) return v;
+      if (v && (v === 'art' || v === 'literature' || v === 'cinema' || v === 'science' || v === 'poetry' || v === 'custom')) {
+        return v;
+      }
     } catch (e) {}
-    return 'auto';
+    return 'art';
   }
 
   function loadCustomQuotes() {
@@ -132,14 +132,8 @@
     else notify();
   }
 
-  function resolveChannelForWork(workId) {
-    if (state.channel !== 'auto') return state.channel;
-    if (workId === 'cinema') return 'cinema';
-    if (workId === 'cat') return 'cat';
-    if (workId === 'masterpiece') return 'art';
-    if (workId === 'daily') return 'literature';
-    if (workId === 'music') return 'art';
-    return 'poetry';
+  function resolveChannelForWork() {
+    return state.channel === 'auto' ? 'art' : state.channel;
   }
 
   function getQuote(options) {
