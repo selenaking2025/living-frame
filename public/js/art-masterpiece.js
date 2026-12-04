@@ -21,10 +21,9 @@
   function buildCandidateUrls(piece) {
     const group = piece.cat === 'cn' ? 'cn' : 'west';
     const urls = ['./artworks/' + group + '/' + piece.id + '.jpg'];
-    if (group === 'cn') {
-      if (piece.src) urls.push(piece.src);
-      if (piece.web && piece.web !== piece.src) urls.push(piece.web);
-    } else if (piece.img) {
+    if (piece.src) urls.push(piece.src);
+    if (piece.web && piece.web !== piece.src) urls.push(piece.web);
+    if (group === 'west' && piece.img) {
       urls.push(IIIF_BASE + '/' + piece.img + '/full/1686,/0/default.jpg');
       urls.push(IIIF_BASE + '/' + piece.img + '/full/843,/0/default.jpg');
     }

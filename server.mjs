@@ -37,10 +37,11 @@ function loadCatalogMaps() {
   try {
     const west = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'data/masterpieces-365.json'), 'utf8'));
     for (const w of west.works || []) {
-      ARTWORK_URL_MAP.set(`west/${w.id}`, [
-        `https://www.artic.edu/iiif/2/${w.img}/full/1686,/0/default.jpg`,
-        `https://www.artic.edu/iiif/2/${w.img}/full/843,/0/default.jpg`
-      ]);
+      const urls = [w.src, w.web].filter(Boolean);
+      if (!urls.length && w.img) {
+        urls.push(`https://www.artic.edu/iiif/2/${w.img}/full/1686,/0/default.jpg`);
+      }
+      ARTWORK_URL_MAP.set(`west/${w.id}`, urls);
     }
   } catch {}
 }

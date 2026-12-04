@@ -131,14 +131,14 @@ async function main() {
     });
   }
   for (const w of westData.works || []) {
-    tasks.push({
-      group: 'west',
-      id: w.id,
-      urls: [
-        `https://www.artic.edu/iiif/2/${w.img}/full/1686,/0/default.jpg`,
-        `https://www.artic.edu/iiif/2/${w.img}/full/843,/0/default.jpg`
-      ]
-    });
+    const urls = [];
+    if (w.src) urls.push(w.src);
+    if (w.web && w.web !== w.src) urls.push(w.web);
+    if (!urls.length && w.img) {
+      urls.push(`https://www.artic.edu/iiif/2/${w.img}/full/1686,/0/default.jpg`);
+      urls.push(`https://www.artic.edu/iiif/2/${w.img}/full/843,/0/default.jpg`);
+    }
+    tasks.push({ group: 'west', id: w.id, urls });
   }
 
   console.log(`Mirroring ${tasks.length} CC0 museum masterpieces (max ${MAX_EDGE}px, q=${JPEG_QUALITY})...`);

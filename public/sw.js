@@ -1,4 +1,4 @@
-const CACHE_NAME = 'living-frame-v11';
+const CACHE_NAME = 'living-frame-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
