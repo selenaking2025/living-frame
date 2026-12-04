@@ -371,9 +371,12 @@
         if (x % 2 === 0) g.fillRect(x, wy, 2, 1);
       }
 
-      // 8. Outdoor Weather (Rain / Snow / Fireflies)
+      // 8. Outdoor Weather (Rain / Snow / Fireflies — continuously scaled to real precipIntensity)
+      const pInt = typeof weather.precipIntensity === 'number' && weather.precipIntensity > 0
+        ? weather.precipIntensity
+        : (cond === 'rain' ? 0.58 : 0.9);
       if (isRaining) {
-        const rCount = cond === 'rain' ? 50 : 85;
+        const rCount = Math.max(14, Math.min(rain.length, Math.round(rain.length * pInt)));
         g.fillStyle = pal.nightness > 0.5 ? 'rgba(182, 210, 240, 0.45)' : 'rgba(220, 232, 245, 0.55)';
         for (let i = 0; i < rCount; i++) {
           const r = rain[i];
@@ -388,8 +391,9 @@
           }
         }
       } else if (isSnowing) {
+        const sCount = Math.max(18, Math.min(snow.length, Math.round(snow.length * Math.max(0.35, pInt))));
         g.fillStyle = 'rgba(244, 249, 255, 0.88)';
-        for (let i = 0; i < snow.length; i++) {
+        for (let i = 0; i < sCount; i++) {
           const sf = snow[i];
           sf.y += sf.speed * dt;
           sf.x += Math.sin(t * 1.2 + sf.phase) * 0.02 * dt;
@@ -416,7 +420,8 @@
 
       // 9. Windowpane Glass Raindrops + Subtle Reflections
       if (isRaining) {
-        for (let i = 0; i < glassDrops.length; i++) {
+        const dropCount = Math.max(6, Math.min(glassDrops.length, Math.round(glassDrops.length * pInt)));
+        for (let i = 0; i < dropCount; i++) {
           const gd = glassDrops[i];
           gd.y += gd.speed * dt;
           if (gd.y > 0.85) { gd.y = 0.02; gd.x = Math.random(); }

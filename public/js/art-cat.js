@@ -511,17 +511,19 @@
         ctx.restore();
       }
 
-      // Outdoor rain + glass droplets (with eye tracking target!)
+      // Outdoor rain + glass droplets scaled continuously to real mm/h intensity
       let trackX = Math.sin(t * 0.6) * 0.4;
       let trackY = Math.cos(t * 0.45) * 0.2;
+      const pInt = typeof weather.precipIntensity === 'number' && weather.precipIntensity > 0 ? weather.precipIntensity : 0.6;
 
       if (isRaining) {
+        const rCount = Math.max(14, Math.min(rainDrops.length, Math.round(rainDrops.length * pInt)));
         ctx.strokeStyle = isNight ? 'rgba(198, 222, 246, 0.36)' : 'rgba(230, 240, 250, 0.48)';
         ctx.lineWidth = 1.1;
         ctx.beginPath();
-        for (let i = 0; i < rainDrops.length; i++) {
+        for (let i = 0; i < rCount; i++) {
           const r = rainDrops[i];
-          r.y += r.speed * dt * 1.3;
+          r.y += r.speed * dt * (1.0 + pInt * 0.5);
           r.x -= r.speed * dt * 0.18;
           if (r.y > 1) { r.y = 0; r.x = Math.random() * 1.15; }
           ctx.moveTo(winMarginX + r.x * winW, winTop + r.y * winH);
@@ -530,7 +532,8 @@
         ctx.stroke();
 
         // Sliding windowpane raindrops
-        for (let i = 0; i < glassDrops.length; i++) {
+        const gCount = Math.max(4, Math.min(glassDrops.length, Math.round(glassDrops.length * pInt)));
+        for (let i = 0; i < gCount; i++) {
           const gd = glassDrops[i];
           gd.y += gd.speed * dt;
           if (gd.y > 0.94) { gd.y = 0.05; gd.x = 0.14 + Math.random() * 0.72; }
@@ -545,12 +548,12 @@
           ctx.arc(gx - gd.r * 0.2, gy - gd.r * 0.3, gd.r * 0.25, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Cat tracks the first big raindrop sliding down the glass!
         trackX = (glassDrops[0].x - 0.5) * 2.2;
         trackY = (glassDrops[0].y - 0.55) * 2.0;
       } else if (isSnowing) {
+        const sCount = Math.max(16, Math.min(snowFlakes.length, Math.round(snowFlakes.length * Math.max(0.35, pInt))));
         ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
-        for (let i = 0; i < snowFlakes.length; i++) {
+        for (let i = 0; i < sCount; i++) {
           const sf = snowFlakes[i];
           sf.y += sf.speed * dt;
           sf.x += Math.sin(t * 0.9 + sf.phase) * 0.016 * dt;

@@ -585,17 +585,23 @@
         ctx.restore();
       }
 
-      // 9. Weather Particles: Rain + Lake Ripples OR Snow
+      // 9. Weather Particles: Rain + Lake Ripples OR Snow (density scales continuously with real mm/h intensity!)
+      const intensity = typeof weather.precipIntensity === 'number' && weather.precipIntensity > 0
+        ? weather.precipIntensity
+        : (cond === 'rain' ? 0.58 : cond === 'snow' ? 0.58 : 0.92);
+
       if (isRaining) {
-        const count = cond === 'rain' ? 68 : 110;
+        const count = Math.max(16, Math.min(rainDrops.length, Math.round(rainDrops.length * intensity)));
         const slant = 0.14 * windFactor;
         ctx.save();
-        ctx.strokeStyle = pal.isNight ? 'rgba(205, 222, 240, 0.34)' : 'rgba(65, 76, 86, 0.28)';
-        ctx.lineWidth = cond === 'rain' ? 0.9 : 1.15;
+        ctx.strokeStyle = pal.isNight
+          ? 'rgba(205, 222, 240, ' + (0.18 + intensity * 0.24) + ')'
+          : 'rgba(65, 76, 86, ' + (0.16 + intensity * 0.20) + ')';
+        ctx.lineWidth = 0.8 + intensity * 0.45;
         ctx.beginPath();
         for (let i = 0; i < count; i++) {
           const d = rainDrops[i];
-          d.y += d.speed * dt * (cond === 'rain' ? 1.1 : 1.55);
+          d.y += d.speed * dt * (0.95 + intensity * 0.65);
           d.x -= d.speed * dt * slant;
           if (d.y > 1) {
             d.y = -0.05;
@@ -609,8 +615,9 @@
         }
         ctx.stroke();
 
-        // Concentric water ripples on the lake
-        for (let i = 0; i < ripples.length; i++) {
+        // Concentric water ripples on the lake scaled by precipitation intensity
+        const rippleCount = Math.max(4, Math.min(ripples.length, Math.round(ripples.length * intensity)));
+        for (let i = 0; i < rippleCount; i++) {
           const rp = ripples[i];
           rp.age += dt * (0.45 + (i % 3) * 0.12);
           if (rp.age >= 1) {
@@ -629,8 +636,9 @@
         }
         ctx.restore();
       } else if (isSnowing) {
+        const sCount = Math.max(20, Math.min(snowFlakes.length, Math.round(snowFlakes.length * Math.max(0.35, intensity))));
         ctx.save();
-        for (let i = 0; i < snowFlakes.length; i++) {
+        for (let i = 0; i < sCount; i++) {
           const sf = snowFlakes[i];
           sf.y += sf.speed * dt;
           sf.x += Math.sin(t * 0.9 + sf.drift) * 0.015 * dt * windFactor;

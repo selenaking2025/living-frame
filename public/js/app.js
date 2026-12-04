@@ -71,6 +71,7 @@
   const customQuoteInput = document.getElementById('customQuoteInput');
   const btnAddCustomQuote = document.getElementById('btnAddCustomQuote');
   const demoPills = document.getElementById('demoPills');
+  const forecastStripEl = document.getElementById('forecastStrip');
   const matPills = document.getElementById('matPills');
   const weatherStatusLabel = document.getElementById('weatherStatusLabel');
   const musicStatusLabel = document.getElementById('musicStatusLabel');
@@ -279,8 +280,9 @@
         weather.cityName + ' · ' + weather.conditionCn + ' ' + weather.tempC + '° · ' + almanac.solarTerm.name;
     }
 
-    const displayH = weather.isDemo ? Math.floor(weather.hour) : now.getHours();
-    const displayM = weather.isDemo ? Math.round((weather.hour - Math.floor(weather.hour)) * 60) % 60 : now.getMinutes();
+    const rawDispHour = typeof weather.displayHour === 'number' ? weather.displayHour : (now.getHours() + now.getMinutes() / 60);
+    const displayH = Math.floor(rawDispHour) % 24;
+    const displayM = Math.floor((rawDispHour - Math.floor(rawDispHour)) * 60) % 60;
     placardTimeEl.textContent = String(displayH).padStart(2, '0') + ':' + String(displayM).padStart(2, '0');
 
     if (weather.isDemo) {
@@ -314,12 +316,11 @@
 
     renderSubStyleControls();
     renderQuoteChannels();
+    renderForecastStrip(weather);
 
-    weatherStatusLabel.textContent = weather.isDemo
-      ? '预览模式：' + weather.demoLabel
-      : weather.isLiveData
-      ? '已同步 Open-Meteo 实时天气'
-      : '使用本地缓存天象（离线可用）';
+    weatherStatusLabel.textContent = weather.nextChangeSummary || (
+      weather.isLiveData ? '已同步 Open-Meteo 实时天气' : '使用本地缓存天象（离线可用）'
+    );
 
     currentCityLabel.textContent = weather.cityName;
 
@@ -429,6 +430,52 @@
   window.LF.weather.onChange(function () { updateUI(); });
   if (window.LF.quotes) {
     window.LF.quotes.onChange(function () { renderQuoteChannels(); });
+  }
+
+  function renderForecastStrip(weather) {
+    if (!forecastStripEl || !window.LF.weather.getUpcomingHours) return;
+    const hours = window.LF.weather.getUpcomingHours(12);
+    forecastStripEl.innerHTML = '';
+    if (!hours.length) {
+      forecastStripEl.style.display = 'none';
+      return;
+    }
+    forecastStripEl.style.display = 'flex';
+
+    for (let i = 0; i < hours.length; i++) {
+      const slot = hours[i];
+      const isSelected = weather.isForecastPreview
+        ? weather.previewSlotIndex === slot.index
+        : (!weather.isDemo && slot.isNow);
+      const hasRain = slot.precipMm >= 0.1 || slot.condition === 'rain' || slot.condition === 'heavy_rain' || slot.condition === 'storm' || slot.condition === 'snow';
+
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'forecast-chip' + (isSelected ? ' active' : '') + (hasRain ? ' has-rain' : '');
+
+      const rainNote = slot.precipMm >= 0.1
+        ? slot.precipMm.toFixed(1) + 'mm'
+        : slot.precipProb >= 35
+        ? slot.precipProb + '%'
+        : '';
+
+      chip.innerHTML =
+        '<span class="fc-time">' + slot.label + '</span>' +
+        '<span class="fc-cond">' + slot.conditionCn + '</span>' +
+        '<span class="fc-temp">' + slot.tempC + '°</span>' +
+        (rainNote ? '<span class="fc-rain">' + rainNote + '</span>' : '');
+
+      chip.addEventListener('click', function () {
+        if (slot.isNow) {
+          window.LF.weather.setForecastSlot(null);
+          showToast('已恢复实时气象进程');
+        } else {
+          window.LF.weather.setForecastSlot(slot.index);
+          showToast('推演 ' + slot.label + '：' + slot.conditionCn + ' ' + slot.tempC + '°');
+        }
+      });
+      forecastStripEl.appendChild(chip);
+    }
   }
 
   function renderCityPresets() {

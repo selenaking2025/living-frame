@@ -199,15 +199,19 @@
       ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
       ctx.restore();
 
-      // 2. Real-time atmospheric weather particles across the full gallery view
+      // 2. Real-time atmospheric weather particles scaled smoothly to real precipitation mm/h
+      const pInt = typeof weather.precipIntensity === 'number' && weather.precipIntensity > 0 ? weather.precipIntensity : 0.6;
       if (cond === 'rain' || cond === 'heavy_rain' || cond === 'storm') {
+        const rCount = Math.max(16, Math.min(rainDrops.length, Math.round(rainDrops.length * pInt)));
         ctx.save();
-        ctx.strokeStyle = isNight ? 'rgba(210, 226, 245, 0.26)' : 'rgba(232, 240, 248, 0.30)';
-        ctx.lineWidth = 0.95;
+        ctx.strokeStyle = isNight
+          ? 'rgba(210, 226, 245, ' + (0.14 + pInt * 0.2) + ')'
+          : 'rgba(232, 240, 248, ' + (0.18 + pInt * 0.2) + ')';
+        ctx.lineWidth = 0.8 + pInt * 0.35;
         ctx.beginPath();
-        for (let i = 0; i < rainDrops.length; i++) {
+        for (let i = 0; i < rCount; i++) {
           const d = rainDrops[i];
-          d.y += d.speed * dt * 1.35;
+          d.y += d.speed * dt * (1.05 + pInt * 0.55);
           d.x -= d.speed * dt * 0.2;
           if (d.y > 1) { d.y = -0.04; d.x = Math.random() * 1.15; }
           if (d.x < -0.1) d.x += 1.2;
@@ -217,8 +221,9 @@
         ctx.stroke();
         ctx.restore();
       } else if (cond === 'snow') {
+        const sCount = Math.max(18, Math.min(snowFlakes.length, Math.round(snowFlakes.length * Math.max(0.35, pInt))));
         ctx.save();
-        for (let i = 0; i < snowFlakes.length; i++) {
+        for (let i = 0; i < sCount; i++) {
           const sf = snowFlakes[i];
           sf.y += sf.speed * dt;
           sf.x += Math.sin(t * 0.8 + sf.phase) * 0.014 * dt;
