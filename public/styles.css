@@ -232,29 +232,29 @@ body {
   transition: opacity 1.5s ease;
 }
 
-/* Subtle ephemeral toast when swiping or switching modes */
+/* Subtle ephemeral toast tucked neatly in upper-right corner so it never overlaps captions or titles */
 .toast {
   position: fixed;
-  bottom: 84px;
-  left: 50%;
-  transform: translateX(-50%) translateY(8px);
-  padding: 7px 16px;
+  top: 40px;
+  right: 36px;
+  transform: translateY(-8px);
+  padding: 7px 14px;
   border-radius: 999px;
   background: var(--drawer-bg);
   border: 1px solid var(--drawer-border);
   color: var(--mat-fg);
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   opacity: 0;
   pointer-events: none;
   z-index: 15;
   transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
 .toast.visible {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translateY(0);
 }
 
 /* Whisper-quiet museum control drawer (hidden by default) */

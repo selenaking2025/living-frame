@@ -1,4 +1,4 @@
-const CACHE_NAME = 'living-frame-v3';
+const CACHE_NAME = 'living-frame-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,10 +6,14 @@ const CORE_ASSETS = [
   './manifest.json',
   './icon.svg',
   './js/almanac.js',
+  './js/quotes.js',
   './js/weather.js',
   './js/audio.js',
   './js/art-ink.js',
   './js/art-pixel.js',
+  './js/art-masterpiece.js',
+  './js/art-cinema.js',
+  './js/art-cat.js',
   './js/art-music.js',
   './js/art-daily.js',
   './js/app.js'
@@ -41,12 +45,10 @@ self.addEventListener('fetch', function (event) {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Never cache local Mac API or external weather API in SW
   if (url.pathname.indexOf('/api/') !== -1 || url.origin !== self.location.origin) {
     return;
   }
 
-  // Network-first so local updates take effect immediately, falling back to cache when Mac is offline
   event.respondWith(
     fetch(req)
       .then(function (res) {

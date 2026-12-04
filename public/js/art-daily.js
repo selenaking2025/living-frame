@@ -374,17 +374,27 @@
           ctx.restore();
         }
 
-        // Bottom Poetic Curatorial Footer (measured wrapping, zero overflow)
-        const footY = artY + artH + Math.round(h * 0.036);
-        const verseSize = Math.max(15, Math.round(minD * 0.031));
+        // Bottom Poetic / Curated Quote Footer (supports multi-channel quotes, zero overflow)
+        const quote = window.LF.quotes
+          ? window.LF.quotes.getQuote({
+              workId: 'daily',
+              condition: weather.condition,
+              hour: weather.hour,
+              dateKey: almanac.dateKey,
+              almanacVerse: almanac.verse
+            })
+          : { text: almanac.verse.line, en: '', source: almanac.verse.author };
+
+        const footY = artY + artH + Math.round(h * 0.032);
+        const verseSize = Math.max(14, Math.round(minD * 0.029));
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = pal.ink;
         ctx.font = '400 ' + verseSize + 'px "Songti SC", "STSong", "Noto Serif SC", Georgia, serif';
 
-        const verseLines = wrapVerseLines(ctx, almanac.verse.line, innerW);
+        const verseLines = wrapVerseLines(ctx, quote.text, innerW);
         for (let i = 0; i < verseLines.length; i++) {
-          ctx.fillText(verseLines[i], innerX, footY + i * (verseSize * 1.44));
+          ctx.fillText(verseLines[i], innerX, footY + i * (verseSize * 1.42));
         }
 
         // Edition number & author at very bottom
@@ -394,7 +404,7 @@
         ctx.fillStyle = pal.sub;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('— ' + almanac.verse.author + '  ·  ' + almanac.moon.name, innerX, botY);
+        ctx.fillText('— ' + quote.source + '  ·  ' + almanac.moon.name, innerX, botY);
 
         ctx.textAlign = 'right';
         ctx.fillText('NO. ' + String(almanac.dayOfYear).padStart(3, '0') + ' / 365', innerX + innerW - 34, botY);
@@ -453,22 +463,33 @@
           midRuleY + 12
         );
 
-        // Measured, cleanly wrapped poetic verse (guaranteed inside colW!)
-        const verseSize = Math.max(15, Math.round(minD * 0.032));
+        // Measured, cleanly wrapped quote (supports multi-channel quotes, guaranteed inside colW!)
+        const lQuote = window.LF.quotes
+          ? window.LF.quotes.getQuote({
+              workId: 'daily',
+              condition: weather.condition,
+              hour: weather.hour,
+              dateKey: almanac.dateKey,
+              almanacVerse: almanac.verse
+            })
+          : { text: almanac.verse.line, en: '', source: almanac.verse.author };
+
+        const verseSize = Math.max(14, Math.round(minD * 0.030));
         ctx.fillStyle = pal.ink;
         ctx.font = '400 ' + verseSize + 'px "Songti SC", "STSong", serif';
-        const verseLines = wrapVerseLines(ctx, almanac.verse.line, colW - 4);
-        const verseY = innerY + innerH * 0.62;
+        const verseLines = wrapVerseLines(ctx, lQuote.text, colW - 4);
+        const verseY = innerY + innerH * 0.60;
         for (let i = 0; i < verseLines.length; i++) {
-          ctx.fillText(verseLines[i], colX, verseY + i * (verseSize * 1.48));
+          ctx.fillText(verseLines[i], colX, verseY + i * (verseSize * 1.46));
         }
 
         // Bottom metadata + carved vermilion seal
         ctx.fillStyle = pal.sub;
         ctx.font = '400 ' + metaSize + 'px -apple-system, "PingFang SC", sans-serif';
         ctx.textBaseline = 'bottom';
+        const srcShort = lQuote.source.length > 18 ? lQuote.source.slice(0, 17) + '…' : lQuote.source;
         ctx.fillText(
-          '— ' + almanac.verse.author + '  ·  NO. ' + String(almanac.dayOfYear).padStart(3, '0') + '/365',
+          '— ' + srcShort + '  ·  NO. ' + String(almanac.dayOfYear).padStart(3, '0') + '/365',
           colX,
           innerY + innerH
         );

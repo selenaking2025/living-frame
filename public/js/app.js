@@ -1,5 +1,5 @@
 (function () {
-  const STORAGE_PREFS_KEY = 'lf_prefs_v1';
+  const STORAGE_PREFS_KEY = 'lf_prefs_v2';
 
   function loadPrefs() {
     try {
@@ -24,16 +24,21 @@
     nightDim: saved.nightDim !== undefined ? saved.nightDim : true
   };
 
-  // Initialize the 4 living artworks
+  // Initialize the 7 living exhibits
   const works = [
     window.LF.createInkArt(),
     window.LF.createPixelArt(),
+    window.LF.createMasterpieceArt(),
+    window.LF.createCinemaArt(),
+    window.LF.createCatArt(),
     window.LF.createMusicArt(),
     window.LF.createDailyArt()
   ];
 
+  const MUSIC_INDEX = 5;
+
   let activeIndex = Math.max(0, Math.min(works.length - 1, prefs.workIndex));
-  let previousWorkBeforeMusic = activeIndex === 2 ? 0 : activeIndex;
+  let previousWorkBeforeMusic = activeIndex === MUSIC_INDEX ? 0 : activeIndex;
   let autoSwitchedToMusic = false;
   let musicStopTimer = null;
   let lastRotateAt = Date.now();
@@ -58,6 +63,14 @@
   const drawerBackdrop = document.getElementById('drawerBackdrop');
   const btnCloseDrawer = document.getElementById('btnCloseDrawer');
   const artworkPills = document.getElementById('artworkPills');
+  const subStyleSection = document.getElementById('subStyleSection');
+  const subStyleLabel = document.getElementById('subStyleLabel');
+  const subStyleHint = document.getElementById('subStyleHint');
+  const subStylePills = document.getElementById('subStylePills');
+  const quoteChannelPills = document.getElementById('quoteChannelPills');
+  const btnNextQuote = document.getElementById('btnNextQuote');
+  const customQuoteInput = document.getElementById('customQuoteInput');
+  const btnAddCustomQuote = document.getElementById('btnAddCustomQuote');
   const demoPills = document.getElementById('demoPills');
   const matPills = document.getElementById('matPills');
   const weatherStatusLabel = document.getElementById('weatherStatusLabel');
@@ -86,7 +99,6 @@
 
   function resizeCanvas() {
     const rect = aperture.getBoundingClientRect();
-    // Cap DPR at 2 for crisp Retina rendering without overloading iPad mini 4 A8 GPU
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(100, Math.round(rect.width * dpr));
     const h = Math.max(100, Math.round(rect.height * dpr));
@@ -99,9 +111,113 @@
 
   function resolveMatTheme(weather) {
     if (prefs.matMode !== 'auto') return prefs.matMode;
-    if (works[activeIndex].id === 'music') return 'ink';
+    const id = works[activeIndex].id;
+    if (id === 'music' || id === 'cinema') return 'ink';
     if (weather.hour >= 19.2 || weather.hour < 6.0) return 'ink';
     return 'paper';
+  }
+
+  function renderSubStyleControls() {
+    const work = works[activeIndex];
+    subStylePills.innerHTML = '';
+
+    if (work.id === 'masterpiece') {
+      subStyleSection.style.display = '';
+      subStyleLabel.textContent = '名画呼吸 · 展陈模式';
+      subStyleHint.textContent = '真迹需联网，梵高与罗斯科纯离线可用';
+      const cur = work.getStyle();
+      const opts = [
+        { k: 'museum', label: '博物馆真迹（按天象换画）' },
+        { k: 'vangogh', label: '动态梵高流场星空' },
+        { k: 'rothko', label: '罗斯科情绪色域' }
+      ];
+      for (let i = 0; i < opts.length; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pill' + (cur === opts[i].k ? ' active' : '');
+        b.textContent = opts[i].label;
+        b.addEventListener('click', function () {
+          work.setStyle(opts[i].k);
+          renderSubStyleControls();
+          showToast('名画模式：' + opts[i].label);
+        });
+        subStylePills.appendChild(b);
+      }
+    } else if (work.id === 'cinema') {
+      subStyleSection.style.display = '';
+      subStyleLabel.textContent = '胶片剧场 · 电影片场';
+      subStyleHint.textContent = '35mm 宽银幕与双语字幕';
+      const cur = work.getScene();
+      const opts = [
+        { k: 'auto', label: '随天象自动选片' },
+        { k: 'express', label: '韦斯·安德森列车窗' },
+        { k: 'seaside', label: '海滨铁道道口' },
+        { k: 'cyber', label: '赛博雨夜窗景' }
+      ];
+      for (let i = 0; i < opts.length; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pill' + (cur === opts[i].k ? ' active' : '');
+        b.textContent = opts[i].label;
+        b.addEventListener('click', function () {
+          work.setScene(opts[i].k);
+          renderSubStyleControls();
+          showToast('切换片场：' + opts[i].label);
+        });
+        subStylePills.appendChild(b);
+      }
+    } else if (work.id === 'cat') {
+      subStyleSection.style.display = '';
+      subStyleLabel.textContent = '窗边有猫 · 领养毛色';
+      subStyleHint.textContent = '轻触画面里的小猫可以撸猫打呼噜';
+      const cur = work.getCoat();
+      const opts = [
+        { k: 'black', label: '墨墨 · 黑猫' },
+        { k: 'ginger', label: '橘子 · 暖橘猫' },
+        { k: 'cream', label: '雪团 · 奶白猫' }
+      ];
+      for (let i = 0; i < opts.length; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pill' + (cur === opts[i].k ? ' active' : '');
+        b.textContent = opts[i].label;
+        b.addEventListener('click', function () {
+          work.setCoat(opts[i].k);
+          renderSubStyleControls();
+          showToast('已领养：' + opts[i].label);
+        });
+        subStylePills.appendChild(b);
+      }
+    } else {
+      subStyleSection.style.display = 'none';
+    }
+  }
+
+  function renderQuoteChannels() {
+    if (!window.LF.quotes) return;
+    const channels = window.LF.quotes.CHANNELS;
+    const activeCh = window.LF.quotes.getChannel();
+    const customCount = window.LF.quotes.getCustomQuotes().length;
+    quoteChannelPills.innerHTML = '';
+
+    for (let i = 0; i < channels.length; i++) {
+      const ch = channels[i];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (ch.id === activeCh ? ' active' : '');
+      b.textContent = ch.id === 'custom' && customCount > 0 ? ch.label + ' (' + customCount + ')' : ch.label;
+      b.addEventListener('click', function () {
+        if (ch.id === 'custom' && window.LF.quotes.getCustomQuotes().length === 0) {
+          showToast('在下方输入一句私藏语录即可启用');
+          customQuoteInput.focus();
+          return;
+        }
+        window.LF.quotes.setChannel(ch.id);
+        renderQuoteChannels();
+        showToast('语录频道：' + ch.label);
+      });
+      quoteChannelPills.appendChild(b);
+    }
   }
 
   function updateUI() {
@@ -111,10 +227,8 @@
     const work = works[activeIndex];
     const track = window.LF.audio.getTrackInfo();
 
-    // Update mat theme
     document.body.setAttribute('data-mat', resolveMatTheme(weather));
 
-    // Placard text
     workTitleEl.textContent = work.title;
     workSubtitleEl.textContent = work.subtitle;
 
@@ -124,7 +238,6 @@
       else dots[i].classList.remove('active');
     }
 
-    // Placard metadata
     if (work.id === 'music' && track.playing) {
       placardMetaEl.textContent = track.title + (track.artist ? ' · ' + track.artist : '');
     } else {
@@ -132,7 +245,6 @@
         weather.cityName + ' · ' + weather.conditionCn + ' ' + weather.tempC + '° · ' + almanac.solarTerm.name;
     }
 
-    // Time display (show simulated hour in demo mode so the scene and clock agree)
     const displayH = weather.isDemo ? Math.floor(weather.hour) : now.getHours();
     const displayM = weather.isDemo ? Math.round((weather.hour - Math.floor(weather.hour)) * 60) % 60 : now.getMinutes();
     placardTimeEl.textContent = String(displayH).padStart(2, '0') + ':' + String(displayM).padStart(2, '0');
@@ -144,12 +256,10 @@
       demoBadgeEl.classList.remove('visible');
     }
 
-    // Night eye-comfort dimming between 23:00 and 06:15 (only in real live mode)
     const realHour = now.getHours() + now.getMinutes() / 60;
     const shouldDim = prefs.nightDim && !weather.isDemo && (realHour >= 23.0 || realHour < 6.25);
     nightVeilEl.style.opacity = shouldDim ? '0.36' : '0';
 
-    // Sync drawer buttons
     const wBtns = artworkPills.querySelectorAll('.pill');
     for (let i = 0; i < wBtns.length; i++) {
       if (Number(wBtns[i].getAttribute('data-work')) === activeIndex) wBtns[i].classList.add('active');
@@ -168,6 +278,9 @@
       else mBtns[i].classList.remove('active');
     }
 
+    renderSubStyleControls();
+    renderQuoteChannels();
+
     weatherStatusLabel.textContent = weather.isDemo
       ? '预览模式：' + weather.demoLabel
       : weather.isLiveData
@@ -176,7 +289,6 @@
 
     currentCityLabel.textContent = weather.cityName;
 
-    // Music drawer labels
     const micErr = window.LF.audio.getMicError();
     if (micErr) {
       musicStatusLabel.textContent = micErr;
@@ -213,7 +325,7 @@
 
     if (!opts.fromMusicAuto) {
       autoSwitchedToMusic = false;
-      if (target !== 2) previousWorkBeforeMusic = target;
+      if (target !== MUSIC_INDEX) previousWorkBeforeMusic = target;
     }
 
     canvas.classList.add('is-fading');
@@ -238,7 +350,23 @@
     if (drawerOpen) updateUI();
   }
 
-  // Handle Mac music auto-switching
+  // Handle interactive canvas tap (e.g., petting the cat on 《窗边有猫》)
+  function tryHandleCanvasTap(clientX, clientY) {
+    const work = works[activeIndex];
+    if (!work || typeof work.handleTap !== 'function') return false;
+    const rect = aperture.getBoundingClientRect();
+    const nx = (clientX - rect.left) / rect.width;
+    const ny = (clientY - rect.top) / rect.height;
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false;
+    const res = work.handleTap(nx, ny);
+    if (res && res.consumed) {
+      if (res.message) showToast(res.message);
+      return true;
+    }
+    return false;
+  }
+
+  // Mac music auto-switching
   window.LF.audio.onChange(function (track) {
     updateUI();
     if (!prefs.autoMusicSwitch) return;
@@ -248,12 +376,12 @@
         clearTimeout(musicStopTimer);
         musicStopTimer = null;
       }
-      if (activeIndex !== 2) {
+      if (activeIndex !== MUSIC_INDEX) {
         previousWorkBeforeMusic = activeIndex;
         autoSwitchedToMusic = true;
-        switchWork(2, { fromMusicAuto: true, silent: false });
+        switchWork(MUSIC_INDEX, { fromMusicAuto: true, silent: false });
       }
-    } else if (autoSwitchedToMusic && !track.playing && activeIndex === 2) {
+    } else if (autoSwitchedToMusic && !track.playing && activeIndex === MUSIC_INDEX) {
       if (musicStopTimer) clearTimeout(musicStopTimer);
       musicStopTimer = setTimeout(function () {
         if (!window.LF.audio.getTrackInfo().playing && autoSwitchedToMusic) {
@@ -264,11 +392,11 @@
     }
   });
 
-  window.LF.weather.onChange(function () {
-    updateUI();
-  });
+  window.LF.weather.onChange(function () { updateUI(); });
+  if (window.LF.quotes) {
+    window.LF.quotes.onChange(function () { renderQuoteChannels(); });
+  }
 
-  // Render city preset pills
   function renderCityPresets() {
     const presets = window.LF.weather.PRESET_CITIES;
     const current = window.LF.weather.getSnapshot().cityName;
@@ -298,6 +426,35 @@
     switchWork(Number(btn.getAttribute('data-work')));
   });
 
+  btnNextQuote.addEventListener('click', function () {
+    if (window.LF.quotes) {
+      window.LF.quotes.nextQuote();
+      showToast('已换一句新语录');
+    }
+  });
+
+  function saveUserCustomQuote() {
+    const raw = customQuoteInput.value.trim();
+    if (!raw || !window.LF.quotes) return;
+    let text = raw;
+    let source = '私人札记';
+    const dashIdx = raw.lastIndexOf('—');
+    if (dashIdx > 2) {
+      text = raw.slice(0, dashIdx).trim();
+      source = raw.slice(dashIdx + 1).trim() || '私人札记';
+    }
+    if (window.LF.quotes.addCustomQuote(text, source)) {
+      customQuoteInput.value = '';
+      renderQuoteChannels();
+      showToast('已存入私藏语录并立即展出');
+    }
+  }
+
+  btnAddCustomQuote.addEventListener('click', saveUserCustomQuote);
+  customQuoteInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') saveUserCustomQuote();
+  });
+
   demoPills.addEventListener('click', function (e) {
     const btn = e.target.closest('[data-demo]');
     if (!btn) return;
@@ -323,21 +480,21 @@
   btnMusicDemo.addEventListener('click', function () {
     const cur = window.LF.audio.getTrackInfo().mode === 'demo';
     window.LF.audio.setDemoPlaying(!cur);
-    if (!cur && activeIndex !== 2) {
-      switchWork(2);
+    if (!cur && activeIndex !== MUSIC_INDEX) {
+      switchWork(MUSIC_INDEX);
     }
   });
 
   btnMicToggle.addEventListener('click', function () {
     window.LF.audio.toggleMic().then(function (ok) {
-      if (ok && activeIndex !== 2) switchWork(2);
+      if (ok && activeIndex !== MUSIC_INDEX) switchWork(MUSIC_INDEX);
       updateUI();
     });
   });
 
   btnCyclePalette.addEventListener('click', function () {
     window.LF.audio.cyclePalette();
-    if (activeIndex !== 2) switchWork(2);
+    if (activeIndex !== MUSIC_INDEX) switchWork(MUSIC_INDEX);
     showToast('矿彩色盘：' + window.LF.audio.getTrackInfo().palette.name);
   });
 
@@ -405,38 +562,42 @@
   frameShell.addEventListener('touchend', function (e) {
     if (drawerOpen) return;
     if (e.changedTouches.length !== 1) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
+    const endX = e.changedTouches[0].clientX;
+    const endY = e.changedTouches[0].clientY;
+    const dx = endX - touchStartX;
+    const dy = endY - touchStartY;
     const dt = Date.now() - touchStartTime;
 
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) {
       switchWork(dx < 0 ? activeIndex + 1 : activeIndex - 1);
     } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 350) {
-      setDrawerOpen(true);
+      if (!tryHandleCanvasTap(endX, endY)) {
+        setDrawerOpen(true);
+      }
     }
   }, { passive: true });
 
   // Desktop click & keyboard navigation
   frameShell.addEventListener('click', function (e) {
-    // Ignore touch-synthesized click right after touchend
     if (Date.now() - touchStartTime < 450) return;
+    if (!drawerOpen && tryHandleCanvasTap(e.clientX, e.clientY)) return;
     setDrawerOpen(!drawerOpen);
   });
 
   window.addEventListener('keydown', function (e) {
-    if (document.activeElement === citySearchInput) return;
+    if (document.activeElement === citySearchInput || document.activeElement === customQuoteInput) return;
     if (e.key === 'ArrowRight') switchWork(activeIndex + 1);
     else if (e.key === 'ArrowLeft') switchWork(activeIndex - 1);
     else if (e.key === 'Escape') setDrawerOpen(false);
     else if (e.key === ' ' || e.key === 'm' || e.key === 'M') {
       e.preventDefault();
       setDrawerOpen(!drawerOpen);
-    } else if (e.key >= '1' && e.key <= '4') {
+    } else if (e.key >= '1' && e.key <= String(works.length)) {
       switchWork(Number(e.key) - 1);
     }
   });
 
-  // Subtle anti-burn-in pixel shift (±2px every 5 minutes)
+  // Subtle anti-burn-in pixel shift (±1.5px every 5 minutes)
   let driftStep = 0;
   setInterval(function () {
     driftStep = (driftStep + 1) % 4;
@@ -451,8 +612,8 @@
     if (prefs.rotateMins > 0 && !autoSwitchedToMusic && !drawerOpen) {
       const elapsed = Date.now() - lastRotateAt;
       if (elapsed >= prefs.rotateMins * 60 * 1000) {
-        // Rotate among the 3 scenic/daily works (skip music unless playing)
-        const scenicOrder = [0, 1, 3];
+        // Rotate among all non-music exhibits
+        const scenicOrder = [0, 1, 2, 3, 4, 6];
         const pos = scenicOrder.indexOf(activeIndex);
         const nextWork = scenicOrder[(pos + 1) % scenicOrder.length];
         switchWork(nextWork, { silent: true });
@@ -464,7 +625,7 @@
   const isStaticPages = window.location && /\.github\.io$/i.test(window.location.hostname);
   if (isStaticPages) {
     lanHintEl.innerHTML =
-      '当前运行在 <b>HTTPS 独立云端版</b>：点 Safari 分享 → <b>添加到主屏幕</b> 即可全屏离线常亮，并可直接开启「环境拾音」让《浮世音浪》随房间音乐起舞。';
+      '当前运行在 <b>HTTPS 独立云端版</b>：点 Safari 分享 → <b>添加到主屏幕</b> 即可全屏离线常亮，并可直接开启「环境拾音」。在《窗边有猫》里轻点小猫可抚摸互动。';
   } else {
     fetch('./api/info')
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -473,7 +634,7 @@
           const urls = info.addresses.map(function (a) { return '<code>' + a.url + '</code>'; }).join(' 或 ');
           lanHintEl.innerHTML =
             'iPad mini 4 同 Wi-Fi 下用 Safari 打开 ' + urls +
-            ' → 点分享按钮 → <b>添加到主屏幕</b>，即可全屏无边框独立运行（断连电脑后依然可运行）。';
+            ' → 点分享按钮 → <b>添加到主屏幕</b>，即可全屏无边框独立运行。';
         }
       })
       .catch(function () {});
@@ -486,7 +647,7 @@
     });
   }
 
-  // Main animation loop (throttled cleanly to 30fps on older mobile GPUs if needed, 60fps on desktop)
+  // Main animation loop
   let startTs = 0;
   function frameLoop(ts) {
     if (!startTs) startTs = ts;
@@ -514,7 +675,6 @@
     requestAnimationFrame(frameLoop);
   }
 
-  // Boot everything
   window.addEventListener('resize', resizeCanvas);
   window.addEventListener('orientationchange', function () {
     setTimeout(resizeCanvas, 150);
