@@ -1,10 +1,11 @@
-const CACHE_NAME = 'living-frame-v10';
+const CACHE_NAME = 'living-frame-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './icon.svg',
+  './data/masterpieces-cn.json',
   './data/masterpieces-365.json',
   './js/almanac.js',
   './js/quotes.js',

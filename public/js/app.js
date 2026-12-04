@@ -42,6 +42,8 @@
   const drawer = document.getElementById('drawer');
   const drawerBackdrop = document.getElementById('drawerBackdrop');
   const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+  const hallControlsEl = document.getElementById('hallControls');
+  const hallCountLabelEl = document.getElementById('hallCountLabel');
   const galleryControlsEl = document.getElementById('galleryControls');
   const quoteChannelPills = document.getElementById('quoteChannelPills');
   const btnNextQuote = document.getElementById('btnNextQuote');
@@ -97,7 +99,39 @@
     }, 200);
   }
 
+  function renderHallControls() {
+    if (!hallControlsEl) return;
+    hallControlsEl.innerHTML = '';
+    const curHall = masterpiece.getHall();
+    const counts = masterpiece.getCounts();
+    const halls = [
+      { k: 'mix', label: '中西合璧 365 日' },
+      { k: 'cn', label: '只看中国名画 (' + counts.cn + ')' },
+      { k: 'west', label: '只看西方名画 (' + counts.west + ')' }
+    ];
+    for (let i = 0; i < halls.length; i++) {
+      const h = halls[i];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (curHall === h.k ? ' active' : '');
+      b.textContent = h.label;
+      b.addEventListener('click', function () {
+        crossfadeAction(function () { masterpiece.setHall(h.k); }, '切换展厅：' + h.label);
+      });
+      hallControlsEl.appendChild(b);
+    }
+    if (hallCountLabelEl) {
+      hallCountLabelEl.textContent =
+        curHall === 'cn'
+          ? '宋元明清立轴 / 团扇 / 花鸟'
+          : curHall === 'west'
+          ? '芝加哥艺术学院 CC0 馆藏'
+          : '146 幅中国古画 + 219 幅西方名画';
+    }
+  }
+
   function renderGalleryControls() {
+    renderHallControls();
     galleryControlsEl.innerHTML = '';
     const cur = masterpiece.getStyle();
     const modeOpts = [
@@ -254,8 +288,9 @@
 
     document.body.setAttribute('data-mat', resolveMatTheme(weather));
 
+    const hallPrefix = slotInfo.hall === 'cn' ? '中国馆' : slotInfo.hall === 'west' ? '西方馆' : '中西合璧';
     workNoEl.textContent =
-      'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount;
+      hallPrefix + ' · NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount;
 
     placardMetaEl.textContent =
       weather.cityName + ' · ' + weather.conditionCn + ' ' + weather.tempC + '° · ' + almanac.solarTerm.name;
@@ -311,6 +346,7 @@
   }
 
   window.LF.weather.onChange(function () { updateUI(); });
+  masterpiece.onCatalogReady(function () { updateUI(); });
   if (window.LF.quotes) {
     window.LF.quotes.onChange(function () { renderQuoteChannels(); });
   }

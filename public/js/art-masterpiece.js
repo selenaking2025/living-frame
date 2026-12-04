@@ -1,57 +1,113 @@
 (function () {
   window.LF = window.LF || {};
 
+  const STORAGE_HALL_KEY = 'lf_masterpiece_hall_v1';
   const STORAGE_STYLE_KEY = 'lf_masterpiece_style_v2';
   const STORAGE_FIT_KEY = 'lf_masterpiece_fit_v1';
 
   const IIIF_BASE = 'https://www.artic.edu/iiif/2';
 
-  // Instant built-in fallback catalog before masterpieces-365.json finishes loading
-  const FALLBACK_WORKS = [
-    { day: 1, id: 20684, img: 'f8fd76e9-c396-5678-36ed-6a348c904d27', t: 'Paris Street; Rainy Day', tc: '雨中的巴黎街道', a: 'Gustave Caillebotte', ac: '古斯塔夫·卡耶博特', y: '1877', d: '212.2 × 276.2 cm', w: 3000, h: 2300, m: ['rain', 'cloudy'] },
-    { day: 2, id: 45838, img: 'd4e43d76-594b-ce65-c1a3-45c865624f70', t: 'Snow at Louveciennes', tc: '卢沃西安的雪', a: 'Camille Pissarro', ac: '卡米耶·毕沙罗', y: 'c. 1870', d: '46.2 × 55.6 cm', w: 3000, h: 2450, m: ['snow', 'cloudy'] },
-    { day: 3, id: 56905, img: '50034c7f-ce51-00f1-430e-a6f7efc233fc', t: 'Nocturne: Blue and Gold—Southampton Water', tc: '蓝与金的夜曲', a: 'James McNeill Whistler', ac: '詹姆斯·惠斯勒', y: '1872', d: '50.5 × 76 cm', w: 3000, h: 2000, m: ['night', 'fog'] },
-    { day: 4, id: 14620, img: 'b0effb1c-ff23-bbaa-f809-9fd94e31c1a0', t: 'Cliff Walk at Pourville', tc: '普尔维尔悬崖漫步', a: 'Claude Monet', ac: '克劳德·莫奈', y: '1882', d: '66.5 × 82.3 cm', w: 3000, h: 2400, m: ['clear'] },
-    { day: 5, id: 64818, img: 'a38e2828-ec6f-ece1-a30f-70243449197b', t: 'Stacks of Wheat (End of Summer)', tc: '夏末干草堆', a: 'Claude Monet', ac: '克劳德·莫奈', y: '1890–91', d: '60 × 100.5 cm', w: 3000, h: 1800, m: ['dusk', 'clear'] },
-    { day: 6, id: 16564, img: '838d8c33-a3b4-68ea-587b-87ceec2011af', t: 'Branch of the Seine near Giverny (Mist)', tc: '吉维尼塞纳河支流（晨雾）', a: 'Claude Monet', ac: '克劳德·莫奈', y: '1897', d: '89.9 × 92.7 cm', w: 3000, h: 2900, m: ['fog', 'cloudy'] },
-    { day: 7, id: 16568, img: '3c27b499-af56-f0d5-93b5-a7f2f1ad5813', t: 'Water Lilies', tc: '睡莲', a: 'Claude Monet', ac: '克劳德·莫奈', y: '1906', d: '89.9 × 94.1 cm', w: 3000, h: 2850, m: ['cloudy', 'clear'] },
-    { day: 8, id: 24645, img: 'b3974542-b9b4-7568-fc4b-966738f61d78', t: 'Under the Wave off Kanagawa', tc: '神奈川冲浪里', a: 'Katsushika Hokusai', ac: '葛饰北斋', y: '1830–33', d: '25.7 × 37.9 cm', w: 3000, h: 2050, m: ['storm', 'rain'] }
+  // Instant built-in Chinese & Western seeds before JSON manifests finish loading
+  const FALLBACK_CN = [
+    { day: 1, id: 136950, cat: 'cn', src: 'https://openaccess-cdn.clevelandart.org/1961.421/1961.421_print.jpg', web: 'https://openaccess-cdn.clevelandart.org/1961.421/1961.421_web.jpg', t: 'Scholar Reclining and Watching Rising Clouds', tc: '坐看云起图', a: 'Ma Lin', ac: '马麟', dy: '南宋', y: '1256', med: '绢本水墨团扇', d: '25.1 × 25.3 cm', w: 3400, h: 2821, m: ['cloudy', 'fog', 'clear'], p: '行到水穷处，坐看云起时。', pa: '唐·王维', mus: '克利夫兰艺术博物馆 · CC0' },
+    { day: 2, id: 160128, cat: 'cn', src: 'https://openaccess-cdn.clevelandart.org/1970.2/1970.2_print.jpg', web: 'https://openaccess-cdn.clevelandart.org/1970.2/1970.2_web.jpg', t: 'Drinking in the Moonlight', tc: '月下把杯图', a: 'Ma Yuan', ac: '马远', dy: '南宋', y: '1190–1225', med: '绢本水墨册页', d: '24.8 × 26.2 cm', w: 3400, h: 3100, m: ['night', 'clear'], p: '举杯邀明月，对影成三人。', pa: '唐·李白', mus: '克利夫兰艺术博物馆 · CC0' }
   ];
 
-  function buildIiifUrl(imageId, widthTier) {
-    return IIIF_BASE + '/' + imageId + '/full/' + widthTier + ',/0/default.jpg';
+  const FALLBACK_WEST = [
+    { day: 1, id: 20684, cat: 'west', img: 'f8fd76e9-c396-5678-36ed-6a348c904d27', t: 'Paris Street; Rainy Day', tc: '雨中的巴黎街道', a: 'Gustave Caillebotte', ac: '古斯塔夫·卡耶博特', y: '1877', d: '212.2 × 276.2 cm', w: 3000, h: 2300, m: ['rain', 'cloudy'] },
+    { day: 2, id: 14620, cat: 'west', img: 'b0effb1c-ff23-bbaa-f809-9fd94e31c1a0', t: 'Cliff Walk at Pourville', tc: '普尔维尔悬崖漫步', a: 'Claude Monet', ac: '克劳德·莫奈', y: '1882', d: '66.5 × 82.3 cm', w: 3000, h: 2400, m: ['clear'] }
+  ];
+
+  function buildCandidateUrls(piece) {
+    const group = piece.cat === 'cn' ? 'cn' : 'west';
+    const urls = ['./artworks/' + group + '/' + piece.id + '.jpg'];
+    if (group === 'cn') {
+      if (piece.src) urls.push(piece.src);
+      if (piece.web && piece.web !== piece.src) urls.push(piece.web);
+    } else if (piece.img) {
+      urls.push(IIIF_BASE + '/' + piece.img + '/full/1686,/0/default.jpg');
+      urls.push(IIIF_BASE + '/' + piece.img + '/full/843,/0/default.jpg');
+    }
+    return urls;
+  }
+
+  // Deterministically interleave Chinese (146) + Western (219) into a unified 365-day seasonal exhibition
+  function buildMixed365(cnList, westList) {
+    if (!cnList.length) return westList;
+    if (!westList.length) return cnList;
+    const out = [];
+    const target = 365;
+    let ci = 0;
+    let wi = 0;
+    // Pattern: 2 Chinese, 3 Western -> 146 Chinese + 219 Western = exact 365!
+    for (let i = 0; i < target; i++) {
+      const wantCn = (i % 5 === 0 || i % 5 === 2) && ci < cnList.length;
+      if (wantCn) {
+        out.push(Object.assign({}, cnList[ci++], { mixDay: i + 1 }));
+      } else if (wi < westList.length) {
+        out.push(Object.assign({}, westList[wi++], { mixDay: i + 1 }));
+      } else if (ci < cnList.length) {
+        out.push(Object.assign({}, cnList[ci++], { mixDay: i + 1 }));
+      }
+    }
+    return out;
   }
 
   function createMasterpieceArt() {
-    // Modes: 'daily365' (365日一画+实时光影) | 'weather365' (按实时天象从365馆藏选画)
+    // Museum halls: 'mix' (中西合璧 365 日) | 'cn' (中国历代名画馆) | 'west' (西方世界名画馆)
+    let hallMode = 'mix';
+    // Modes: 'daily365' (每日一画+实时光影) | 'weather365' (按实时天象换画)
     let styleMode = 'daily365';
-    // Framing: 'gallery' (原画完整比例+1:1高分装裱) | 'immersive' (高分满屏沉浸)
+    // Framing: 'gallery' (完整原画装裱) | 'immersive' (满屏沉浸裁切)
     let fitMode = 'gallery';
     let dayOffset = 0;
 
     try {
+      const savedHall = localStorage.getItem(STORAGE_HALL_KEY);
+      if (savedHall === 'cn' || savedHall === 'west' || savedHall === 'mix') hallMode = savedHall;
       const savedStyle = localStorage.getItem(STORAGE_STYLE_KEY);
-      if (savedStyle === 'daily365' || savedStyle === 'weather365') {
-        styleMode = savedStyle;
-      }
+      if (savedStyle === 'daily365' || savedStyle === 'weather365') styleMode = savedStyle;
       const savedFit = localStorage.getItem(STORAGE_FIT_KEY);
-      if (savedFit === 'gallery' || savedFit === 'immersive') {
-        fitMode = savedFit;
-      }
+      if (savedFit === 'gallery' || savedFit === 'immersive') fitMode = savedFit;
     } catch (e) {}
 
-    let catalog = FALLBACK_WORKS;
-    let catalogLoaded = false;
+    let cnCatalog = FALLBACK_CN;
+    let westCatalog = FALLBACK_WEST;
+    let mixedCatalog = buildMixed365(cnCatalog, westCatalog);
+    const readyListeners = [];
+
+    function rebuildMix() {
+      mixedCatalog = buildMixed365(cnCatalog, westCatalog);
+      for (let i = 0; i < readyListeners.length; i++) {
+        try { readyListeners[i](); } catch (e) {}
+      }
+    }
+
+    fetch('./data/masterpieces-cn.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && Array.isArray(data.works) && data.works.length > 0) {
+          cnCatalog = data.works.map(function (w) { return Object.assign({ cat: 'cn' }, w); });
+          rebuildMix();
+        }
+      })
+      .catch(function () {});
 
     fetch('./data/masterpieces-365.json')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (data && Array.isArray(data.works) && data.works.length > 0) {
-          catalog = data.works;
-          catalogLoaded = true;
+          westCatalog = data.works.map(function (w) { return Object.assign({ cat: 'west' }, w); });
+          rebuildMix();
         }
       })
       .catch(function () {});
+
+    function getActiveCatalog() {
+      if (hallMode === 'cn') return cnCatalog;
+      if (hallMode === 'west') return westCatalog;
+      return mixedCatalog;
+    }
 
     const imgCache = {};
     const rand = window.LF.almanac.mulberry32(1889);
@@ -93,28 +149,31 @@
       return c;
     }
 
-    // Load 1686px Retina high-res IIIF image first, falling back smoothly to 843px only if needed
+    // Same-origin zero-VPN mirror first, with graceful automatic fallback to CC0 museum CDN
     function ensureImage(piece) {
-      let entry = imgCache[piece.id];
+      const cacheKey = (piece.cat || 'west') + '-' + piece.id;
+      let entry = imgCache[cacheKey];
       if (entry) return entry;
 
+      const urls = buildCandidateUrls(piece);
       const img = new Image();
       img.referrerPolicy = 'no-referrer';
-      entry = { img, loaded: false, failed: false, tier: 1686 };
-      imgCache[piece.id] = entry;
+      entry = { img, loaded: false, failed: false, urlIdx: 0, urls, isMirrored: true };
+      imgCache[cacheKey] = entry;
 
       img.onload = function () {
         entry.loaded = true;
+        entry.isMirrored = entry.urlIdx === 0;
       };
       img.onerror = function () {
-        if (entry.tier === 1686) {
-          entry.tier = 843;
-          img.src = buildIiifUrl(piece.img, 843);
+        entry.urlIdx += 1;
+        if (entry.urlIdx < entry.urls.length) {
+          img.src = entry.urls[entry.urlIdx];
         } else {
           entry.failed = true;
         }
       };
-      img.src = buildIiifUrl(piece.img, 1686);
+      img.src = urls[0];
       return entry;
     }
 
@@ -132,33 +191,53 @@
     }
 
     function pickPainting(almanac, weather) {
-      const total = catalog.length;
+      const list = getActiveCatalog();
+      const total = list.length;
       const dayIdx = ((almanac.dayOfYear - 1 + dayOffset) % total + total) % total;
 
       if (styleMode === 'weather365') {
         const mood = pickTargetMood(weather);
-        const matches = catalog.filter(function (w) {
+        const matches = list.filter(function (w) {
           return w.m && w.m.indexOf(mood) !== -1;
         });
         if (matches.length > 0) {
           const idx = ((almanac.dayOfYear - 1 + dayOffset) % matches.length + matches.length) % matches.length;
-          return { piece: matches[idx], slotNumber: matches[idx].day || (idx + 1), totalCount: total, matchedMood: mood };
+          const picked = matches[idx];
+          const slotNum = hallMode === 'mix' ? (picked.mixDay || idx + 1) : (picked.day || idx + 1);
+          return { piece: picked, slotNumber: slotNum, totalCount: total, matchedMood: mood, hall: hallMode };
         }
       }
 
-      const piece = catalog[dayIdx];
-      return { piece, slotNumber: piece.day || (dayIdx + 1), totalCount: total, matchedMood: null };
+      const piece = list[dayIdx];
+      const slotNum = hallMode === 'mix' ? (piece.mixDay || dayIdx + 1) : (piece.day || dayIdx + 1);
+      return { piece, slotNumber: slotNum, totalCount: total, matchedMood: null, hall: hallMode };
     }
 
-    // Real-time circadian museum lighting & subtle weather atmosphere layered cleanly over artwork
-    function applyLivingAtmosphere(ctx, rect, fullW, fullH, t, dt, weather, audioEnergy) {
+    function resolveQuoteForPiece(piece, almanac, weather) {
+      const ch = window.LF.quotes ? window.LF.quotes.getChannel() : 'auto';
+      // When in smart auto mode and viewing a Chinese masterpiece, use its exact tailored classical poem!
+      if (ch === 'auto' && piece.cat === 'cn' && piece.p) {
+        return { text: piece.p, source: piece.pa || (piece.dy + '·' + piece.ac) };
+      }
+      if (window.LF.quotes) {
+        return window.LF.quotes.getQuote({
+          workId: 'masterpiece',
+          condition: weather.condition,
+          hour: weather.hour,
+          dateKey: almanac.dateKey + '-' + dayOffset + '-' + piece.id,
+          almanacVerse: almanac.verse
+        });
+      }
+      return { text: almanac.verse.line, source: almanac.verse.author };
+    }
+
+    function applyLivingAtmosphere(ctx, rect, fullW, fullH, t, dt, weather) {
       const cond = weather.condition;
       const hour = weather.hour;
       const isNight = hour >= 19.2 || hour < 5.8;
       const isDusk = hour >= 16.5 && hour < 19.2;
       const isDawn = hour >= 5.8 && hour < 8.5;
 
-      // 1. Circadian gallery light temperature over the painting canvas itself
       ctx.save();
       ctx.beginPath();
       ctx.rect(rect.x, rect.y, rect.w, rect.h);
@@ -178,14 +257,14 @@
         ctx.fillStyle = dawn;
         ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
       } else if (isNight) {
-        const pulse = 1 + Math.sin(t * 0.5) * 0.04 + audioEnergy * 0.12;
+        const pulse = 1 + Math.sin(t * 0.5) * 0.04;
         const cx = rect.x + rect.w * 0.5;
         const cy = rect.y + rect.h * 0.44;
         const maxR = Math.max(rect.w, rect.h) * 0.85 * pulse;
         const spot = ctx.createRadialGradient(cx, cy, maxR * 0.18, cx, cy, maxR);
         spot.addColorStop(0, 'rgba(255, 232, 188, 0.06)');
         spot.addColorStop(0.6, 'rgba(14, 18, 28, 0.10)');
-        spot.addColorStop(1, 'rgba(8, 12, 22, 0.42)');
+        spot.addColorStop(1, 'rgba(8, 12, 22, 0.40)');
         ctx.fillStyle = spot;
         ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
       }
@@ -193,13 +272,12 @@
       const sheenX = rect.x + rect.w * (0.28 + 0.18 * Math.sin(t * 0.18));
       const sheen = ctx.createLinearGradient(sheenX - rect.w * 0.3, rect.y, sheenX + rect.w * 0.3, rect.y + rect.h);
       sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
-      sheen.addColorStop(0.5, 'rgba(255, 252, 244, ' + (isNight ? 0.035 : 0.055) + ')');
+      sheen.addColorStop(0.5, 'rgba(255, 252, 244, ' + (isNight ? 0.032 : 0.05) + ')');
       sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = sheen;
       ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
       ctx.restore();
 
-      // 2. Real-time atmospheric weather particles scaled smoothly to real precipitation mm/h
       const pInt = typeof weather.precipIntensity === 'number' && weather.precipIntensity > 0 ? weather.precipIntensity : 0.6;
       if (cond === 'rain' || cond === 'heavy_rain' || cond === 'storm') {
         const rCount = Math.max(16, Math.min(rainDrops.length, Math.round(rainDrops.length * pInt)));
@@ -259,66 +337,30 @@
       }
     }
 
-    function drawImmersivePlacard(ctx, w, h, titleLine, creditLine, quote, badgeText) {
+    function drawDynastySeal(ctx, sx, sy, size, dynasty) {
+      const char = dynasty ? dynasty[dynasty.length - 1] : '画';
       ctx.save();
-      const grad = ctx.createLinearGradient(0, h * 0.66, 0, h);
-      grad.addColorStop(0, 'rgba(12, 14, 18, 0)');
-      grad.addColorStop(0.5, 'rgba(12, 14, 18, 0.56)');
-      grad.addColorStop(1, 'rgba(12, 14, 18, 0.86)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, h * 0.66, w, h * 0.34);
-
-      const minD = Math.min(w, h);
-      const padX = Math.round(minD * 0.052);
-      const padY = Math.round(minD * 0.042);
-      const maxW = w - padX * 2;
-      let yCursor = h - padY;
-
-      const metaSize = Math.max(10, Math.round(minD * 0.017));
-      ctx.font = '400 ' + metaSize + 'px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillStyle = 'rgba(222, 216, 206, 0.78)';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(creditLine, padX, yCursor);
-      yCursor -= metaSize * 1.55;
-
-      const titleSize = Math.max(13, Math.round(minD * 0.0235));
-      ctx.font = '500 ' + titleSize + 'px "Songti SC", "STSong", serif';
-      ctx.fillStyle = 'rgba(250, 246, 238, 0.96)';
-      const trimTitle = ctx.measureText(titleLine).width > maxW ? titleLine.slice(0, 34) + '…' : titleLine;
-      ctx.fillText(trimTitle, padX, yCursor);
-      yCursor -= titleSize * 1.6;
-
-      const qSize = Math.max(12, Math.round(minD * 0.022));
-      ctx.font = '400 ' + qSize + 'px "Songti SC", "STSong", Georgia, serif';
-      ctx.fillStyle = 'rgba(246, 240, 228, 0.86)';
-      const qStr = '“' + quote.text + '”';
-      if (ctx.measureText(qStr).width <= maxW) {
-        ctx.fillText(qStr, padX, yCursor);
-      } else {
-        const comma = qStr.indexOf('，');
-        const cut = comma > 4 && comma < qStr.length - 4 ? comma + 1 : Math.floor(qStr.length / 2);
-        ctx.fillText(qStr.slice(cut), padX, yCursor);
-        ctx.fillText(qStr.slice(0, cut), padX, yCursor - qSize * 1.38);
-      }
-
-      if (badgeText) {
-        ctx.font = '500 ' + Math.max(9, Math.round(minD * 0.0145)) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillStyle = 'rgba(246, 238, 222, 0.65)';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText(badgeText, padX, Math.round(minD * 0.04));
-      }
+      ctx.fillStyle = '#AE3526';
+      ctx.fillRect(sx, sy, size, size);
+      ctx.strokeStyle = 'rgba(248, 238, 224, 0.7)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sx + 2, sy + 2, size - 4, size - 4);
+      ctx.fillStyle = '#F7EFE2';
+      ctx.font = '600 ' + Math.round(size * 0.56) + 'px "Songti SC", "STSong", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(char, sx + size / 2, sy + size / 2 + 0.5);
       ctx.restore();
     }
 
-    function drawGalleryWall(ctx, w, h, weather) {
+    function drawGalleryWall(ctx, w, h, weather, isChinese) {
       const hour = weather.hour;
       const isNight = hour >= 19.2 || hour < 5.8;
       const isDusk = hour >= 16.5 && hour < 19.2;
 
-      const wallTop = isNight ? '#15171C' : isDusk ? '#26211F' : '#EAE4D8';
-      const wallBot = isNight ? '#0E1014' : isDusk ? '#1B1716' : '#DDD6C7';
+      // Subtle warm silk-mount tone for Chinese scrolls vs limestone wall for Western oils
+      const wallTop = isNight ? '#15171C' : isDusk ? '#26211F' : isChinese ? '#EDE7D9' : '#EAE4D8';
+      const wallBot = isNight ? '#0E1014' : isDusk ? '#1B1716' : isChinese ? '#E0D7C5' : '#DDD6C7';
       const wallGrad = ctx.createLinearGradient(0, 0, 0, h);
       wallGrad.addColorStop(0, wallTop);
       wallGrad.addColorStop(1, wallBot);
@@ -341,13 +383,88 @@
       return { isNight, isDusk };
     }
 
-    // Museum True-Aspect Wall Presentation (zero blur upscaling, zero cropped brushstrokes, authentic gallery plaque below!)
-    function renderGalleryFraming(ctx, w, h, img, piece, slotInfo, weather, quote, t, dt, audioEnergy) {
-      const { isNight, isDusk } = drawGalleryWall(ctx, w, h, weather);
+    function formatMetadataLines(piece) {
+      if (piece.cat === 'cn') {
+        const title = '《' + piece.tc + '》';
+        const parts = [];
+        if (piece.dy) parts.push(piece.dy);
+        if (piece.ac) parts.push(piece.ac);
+        if (piece.med) parts.push(piece.med);
+        if (piece.d) parts.push(piece.d);
+        return { title, meta: parts.join(' · '), hallTag: '中国历代馆' };
+      }
+      const title = piece.tc ? '《' + piece.tc + '》' : piece.t;
+      const artistName = piece.ac ? piece.ac + ' (' + piece.a + ')' : piece.a;
+      const parts = [artistName];
+      if (piece.y) parts.push(piece.y);
+      if (piece.d) parts.push(piece.d);
+      return { title, meta: parts.join(' · '), hallTag: '西方馆藏' };
+    }
+
+    function drawImmersivePlacard(ctx, w, h, piece, slotInfo, quote) {
+      const info = formatMetadataLines(piece);
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, h * 0.65, 0, h);
+      grad.addColorStop(0, 'rgba(12, 14, 18, 0)');
+      grad.addColorStop(0.5, 'rgba(12, 14, 18, 0.58)');
+      grad.addColorStop(1, 'rgba(12, 14, 18, 0.88)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, h * 0.65, w, h * 0.35);
+
+      const minD = Math.min(w, h);
+      const padX = Math.round(minD * 0.052);
+      const padY = Math.round(minD * 0.042);
+      const maxW = w - padX * 2 - (piece.cat === 'cn' ? 36 : 0);
+      let yCursor = h - padY;
+
+      const metaSize = Math.max(10, Math.round(minD * 0.017));
+      ctx.font = '400 ' + metaSize + 'px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillStyle = 'rgba(222, 216, 206, 0.78)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(info.meta, padX, yCursor);
+      yCursor -= metaSize * 1.55;
+
+      const titleSize = Math.max(13, Math.round(minD * 0.024));
+      ctx.font = '500 ' + titleSize + 'px "Songti SC", "STSong", serif';
+      ctx.fillStyle = 'rgba(250, 246, 238, 0.96)';
+      let trimTitle = info.title;
+      while (trimTitle.length > 10 && ctx.measureText(trimTitle).width > maxW) {
+        trimTitle = trimTitle.slice(0, -2) + '…';
+      }
+      ctx.fillText(trimTitle, padX, yCursor);
+      yCursor -= titleSize * 1.55;
+
+      const qSize = Math.max(12, Math.round(minD * 0.0215));
+      ctx.font = '400 ' + qSize + 'px "Songti SC", "STSong", Georgia, serif';
+      ctx.fillStyle = 'rgba(246, 240, 228, 0.86)';
+      const qStr = '“' + quote.text + '” — ' + quote.source;
+      let qTrim = qStr;
+      while (qTrim.length > 14 && ctx.measureText(qTrim).width > maxW) {
+        qTrim = qTrim.slice(0, -2) + '…';
+      }
+      ctx.fillText(qTrim, padX, yCursor);
+
+      if (piece.cat === 'cn' && piece.dy) {
+        drawDynastySeal(ctx, w - padX - 24, h - padY - 26, 24, piece.dy);
+      }
+
+      const badge = 'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount + ' · ' + info.hallTag;
+      ctx.font = '500 ' + Math.max(9, Math.round(minD * 0.0145)) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = 'rgba(246, 238, 222, 0.68)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(badge, padX, Math.round(minD * 0.04));
+      ctx.restore();
+    }
+
+    function renderGalleryFraming(ctx, w, h, img, piece, slotInfo, weather, quote, t, dt) {
+      const isCn = piece.cat === 'cn';
+      const { isNight, isDusk } = drawGalleryWall(ctx, w, h, weather, isCn);
 
       const minD = Math.min(w, h);
       const padX = Math.round(w * 0.068);
-      const topZone = Math.round(h * 0.068);
+      const topZone = Math.round(h * 0.062);
       const plaqueZone = Math.round(h * 0.235);
       const availW = w - padX * 2;
       const availH = h - topZone - plaqueZone;
@@ -360,12 +477,13 @@
       const dx = Math.round((w - dw) * 0.5);
       const dy = Math.round(topZone + (availH - dh) * 0.5);
 
+      // Authentic museum drop shadow + silk-scroll / walnut micro-frame
       ctx.save();
-      ctx.shadowColor = isNight ? 'rgba(0, 0, 0, 0.72)' : 'rgba(28, 22, 16, 0.30)';
+      ctx.shadowColor = isNight ? 'rgba(0, 0, 0, 0.72)' : 'rgba(28, 22, 16, 0.28)';
       ctx.shadowBlur = Math.round(minD * 0.045);
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = Math.round(minD * 0.018);
-      ctx.fillStyle = isNight ? '#1E1A16' : '#3A3128';
+      ctx.fillStyle = isNight ? '#1E1A16' : isCn ? '#5C4A38' : '#3A3128';
       ctx.fillRect(dx - 5, dy - 5, dw + 10, dh + 10);
       ctx.restore();
 
@@ -379,15 +497,19 @@
       ctx.drawImage(img, dx, dy, dw, dh);
       ctx.restore();
 
-      applyLivingAtmosphere(ctx, { x: dx, y: dy, w: dw, h: dh }, w, h, t, dt, weather, audioEnergy);
+      applyLivingAtmosphere(ctx, { x: dx, y: dy, w: dw, h: dh }, w, h, t, dt, weather);
 
+      // Archival Museum Wall Label cleanly below the painting
+      const info = formatMetadataLines(piece);
       const inkMain = isNight || isDusk ? 'rgba(244, 238, 228, 0.94)' : '#23201C';
       const inkSub = isNight || isDusk ? 'rgba(192, 184, 172, 0.72)' : '#6B645A';
       const accent = isNight || isDusk ? '#D8A262' : '#A63E2E';
 
-      const labelX = Math.max(padX, dx);
-      const labelMaxW = Math.min(w - padX * 2, Math.max(dw, w * 0.76));
-      const labelTop = dy + dh + Math.round(minD * 0.042);
+      const labelX = Math.max(padX, Math.min(dx, w * 0.14));
+      const labelRight = w - labelX;
+      const sealReserve = isCn ? 34 : 0;
+      const labelMaxW = Math.max(180, labelRight - labelX - sealReserve);
+      const labelTop = dy + dh + Math.round(minD * 0.038);
 
       ctx.save();
       ctx.textAlign = 'left';
@@ -398,35 +520,33 @@
       ctx.fillStyle = accent;
       const dayTag =
         'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount +
+        ' · ' + info.hallTag +
         (slotInfo.matchedMood ? ' · 气象联动' : ' · 每日馆藏') +
-        (dayOffset !== 0 ? ' (漫游)' : '') +
-        '  ·  ' + (piece.w >= 1686 ? '1686P HD' : 'HD');
+        (dayOffset !== 0 ? ' (漫游)' : '');
       ctx.fillText(dayTag, labelX, labelTop);
 
       const titleSize = Math.max(14, Math.round(minD * 0.025));
       ctx.font = '500 ' + titleSize + 'px "Songti SC", "STSong", Georgia, serif';
       ctx.fillStyle = inkMain;
-      const rawTitle = piece.tc ? '《' + piece.tc + '》' : piece.t;
-      let displayTitle = rawTitle;
+      let displayTitle = info.title;
       while (displayTitle.length > 10 && ctx.measureText(displayTitle).width > labelMaxW) {
         displayTitle = displayTitle.slice(0, -2) + '…';
       }
       ctx.fillText(displayTitle, labelX, labelTop + tagSize * 1.55);
 
-      const artistName = piece.ac ? piece.ac + ' (' + piece.a + ')' : piece.a;
-      const metaParts = [artistName];
-      if (piece.y) metaParts.push(piece.y);
-      if (piece.d) metaParts.push(piece.d);
-      const metaLine = metaParts.join(' · ');
-
       const metaSize = Math.max(11, Math.round(minD * 0.0175));
       ctx.font = '400 ' + metaSize + 'px -apple-system, "PingFang SC", sans-serif';
       ctx.fillStyle = inkSub;
-      let trimMeta = metaLine;
+      let trimMeta = info.meta;
       while (trimMeta.length > 14 && ctx.measureText(trimMeta).width > labelMaxW) {
         trimMeta = trimMeta.slice(0, -2) + '…';
       }
       ctx.fillText(trimMeta, labelX, labelTop + tagSize * 1.55 + titleSize * 1.38);
+
+      // Carved red dynasty seal for Chinese masterpieces!
+      if (isCn && piece.dy) {
+        drawDynastySeal(ctx, labelRight - 26, labelTop + tagSize * 1.55, 26, piece.dy);
+      }
 
       const qY = labelTop + tagSize * 1.55 + titleSize * 1.38 + metaSize * 2.15;
       if (qY + metaSize * 1.8 < h - 6) {
@@ -442,7 +562,7 @@
         ctx.fillStyle = inkSub;
         const qFull = '“' + quote.text + '” — ' + quote.source;
         let qTrim = qFull;
-        while (qTrim.length > 14 && ctx.measureText(qTrim).width > labelMaxW) {
+        while (qTrim.length > 14 && ctx.measureText(qTrim).width > (labelRight - labelX)) {
           qTrim = qTrim.slice(0, -2) + '…';
         }
         ctx.fillText(qTrim, labelX, qY + 4);
@@ -451,12 +571,12 @@
     }
 
     function renderLoadingOrOffline(ctx, w, h, piece, slotInfo, weather, failed, t) {
-      const { isNight, isDusk } = drawGalleryWall(ctx, w, h, weather);
+      const info = formatMetadataLines(piece);
+      const { isNight, isDusk } = drawGalleryWall(ctx, w, h, weather, piece.cat === 'cn');
       const inkMain = isNight || isDusk ? 'rgba(244, 238, 228, 0.88)' : '#23201C';
       const inkSub = isNight || isDusk ? 'rgba(192, 184, 172, 0.65)' : '#6B645A';
       const minD = Math.min(w, h);
 
-      // Quiet museum frame outline while 1686P scan streams in
       const fw = Math.round(w * 0.68);
       const fh = Math.round(h * 0.44);
       const fx = Math.round((w - fw) * 0.5);
@@ -470,24 +590,22 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = inkMain;
-      ctx.font = '500 ' + Math.max(14, Math.round(minD * 0.025)) + 'px "Songti SC", "STSong", serif';
-      const pulse = failed ? 0.85 : 0.55 + 0.35 * Math.sin(t * 2.4);
-      ctx.globalAlpha = pulse;
+      ctx.font = '500 ' + Math.max(14, Math.round(minD * 0.024)) + 'px "Songti SC", "STSong", serif';
+      ctx.globalAlpha = failed ? 0.85 : 0.55 + 0.35 * Math.sin(t * 2.4);
       ctx.fillText(
-        failed ? '当前处于离线状态，联网后自动呈现高清真迹' : '正在从馆藏调取 1686P 真迹…',
+        failed ? '图片暂时加载失败，可左右滑动切换或检查网络' : '正在调取高清真迹…',
         w * 0.5,
-        fy + fh * 0.44
+        fy + fh * 0.42
       );
 
-      ctx.globalAlpha = 0.8;
+      ctx.globalAlpha = 0.82;
       ctx.fillStyle = inkSub;
       ctx.font = '400 ' + Math.max(11, Math.round(minD * 0.018)) + 'px -apple-system, "PingFang SC", sans-serif';
-      const nameStr = (piece.tc ? '《' + piece.tc + '》' : piece.t) + ' · ' + (piece.ac || piece.a);
-      ctx.fillText(nameStr.slice(0, 42), w * 0.5, fy + fh * 0.58);
+      ctx.fillText((info.title + ' · ' + (piece.ac || piece.a)).slice(0, 42), w * 0.5, fy + fh * 0.56);
       ctx.fillText(
-        'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount + ' · 芝加哥艺术学院 CC0',
+        'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount + ' · ' + info.hallTag,
         w * 0.5,
-        fy + fh * 0.70
+        fy + fh * 0.68
       );
       ctx.restore();
     }
@@ -500,24 +618,14 @@
 
       const weather = env.weather;
       const almanac = env.almanac;
-      const audioEnergy = env.audioFrame ? env.audioFrame.energy : 0;
-      const quote = window.LF.quotes
-        ? window.LF.quotes.getQuote({
-            workId: 'masterpiece',
-            condition: weather.condition,
-            hour: weather.hour,
-            dateKey: almanac.dateKey + '-' + dayOffset,
-            almanacVerse: almanac.verse
-          })
-        : { text: almanac.verse.line, source: almanac.verse.author };
-
       const slotInfo = pickPainting(almanac, weather);
       const piece = slotInfo.piece;
+      const quote = resolveQuoteForPiece(piece, almanac, weather);
       const entry = ensureImage(piece);
 
       if (entry.loaded && entry.img.naturalWidth > 0) {
         if (fitMode === 'gallery') {
-          renderGalleryFraming(ctx, w, h, entry.img, piece, slotInfo, weather, quote, t, dt, audioEnergy);
+          renderGalleryFraming(ctx, w, h, entry.img, piece, slotInfo, weather, quote, t, dt);
         } else {
           const zoom = 1.015 + 0.015 * Math.sin(t * 0.14);
           const panX = Math.sin(t * 0.09) * 6;
@@ -536,12 +644,8 @@
           ctx.drawImage(entry.img, dx, dy, dw, dh);
           ctx.restore();
 
-          applyLivingAtmosphere(ctx, { x: 0, y: 0, w, h }, w, h, t, dt, weather, audioEnergy);
-
-          const titleStr = (piece.tc ? '《' + piece.tc + '》' : piece.t) + ' · ' + (piece.ac || piece.a);
-          const creditStr = (piece.y ? piece.y + ' · ' : '') + (piece.d ? piece.d + ' · ' : '') + '芝加哥艺术学院 CC0';
-          const badge = 'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount + ' · ' + entry.tier + 'P HD';
-          drawImmersivePlacard(ctx, w, h, titleStr, creditStr, quote, badge);
+          applyLivingAtmosphere(ctx, { x: 0, y: 0, w, h }, w, h, t, dt, weather);
+          drawImmersivePlacard(ctx, w, h, piece, slotInfo, quote);
         }
       } else {
         renderLoadingOrOffline(ctx, w, h, piece, slotInfo, weather, entry.failed, t);
@@ -551,7 +655,15 @@
     return {
       id: 'masterpiece',
       title: '名画呼吸',
-      subtitle: '365 日高清馆藏 · 实时光线与天象融汇',
+      subtitle: '中西双馆 · 365 日高清真迹与实时天象',
+      getHall: function () { return hallMode; },
+      setHall: function (hMode) {
+        if (hMode === 'cn' || hMode === 'west' || hMode === 'mix') {
+          hallMode = hMode;
+          dayOffset = 0;
+          try { localStorage.setItem(STORAGE_HALL_KEY, hMode); } catch (e) {}
+        }
+      },
       getStyle: function () { return styleMode; },
       setStyle: function (m) {
         if (m === 'daily365' || m === 'weather365') {
@@ -566,21 +678,18 @@
           try { localStorage.setItem(STORAGE_FIT_KEY, f); } catch (e) {}
         }
       },
-      stepDay: function (delta) {
-        dayOffset += delta;
-      },
+      stepDay: function (delta) { dayOffset += delta; },
       randomDay: function () {
-        dayOffset = Math.floor(Math.random() * 365);
+        const len = getActiveCatalog().length;
+        dayOffset = Math.floor(Math.random() * len);
       },
-      resetToday: function () {
-        dayOffset = 0;
-      },
+      resetToday: function () { dayOffset = 0; },
       getDayOffset: function () { return dayOffset; },
-      getCurrentSlotInfo: function (almanac, weather) {
-        return pickPainting(almanac, weather);
+      getCurrentSlotInfo: function (almanac, weather) { return pickPainting(almanac, weather); },
+      getCounts: function () {
+        return { cn: cnCatalog.length, west: westCatalog.length, mix: mixedCatalog.length };
       },
-      getCatalogCount: function () { return catalog.length; },
-      isCatalogLoaded: function () { return catalogLoaded; },
+      onCatalogReady: function (fn) { readyListeners.push(fn); },
       render
     };
   }

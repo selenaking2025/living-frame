@@ -5,11 +5,12 @@
   const STORAGE_CUSTOM_KEY = 'lf_custom_quotes_v1';
 
   const CHANNELS = [
+    { id: 'auto', label: '随画智能配句' },
+    { id: 'poetry', label: '古诗词' },
     { id: 'art', label: '艺术与设计' },
     { id: 'literature', label: '文学与哲学' },
     { id: 'cinema', label: '电影台词' },
     { id: 'science', label: '科学与宇宙' },
-    { id: 'poetry', label: '古诗词' },
     { id: 'custom', label: '我的私藏' }
   ];
 
@@ -68,11 +69,11 @@
   function loadChannel() {
     try {
       const v = localStorage.getItem(STORAGE_CHANNEL_KEY);
-      if (v && (v === 'art' || v === 'literature' || v === 'cinema' || v === 'science' || v === 'poetry' || v === 'custom')) {
+      if (v && (v === 'auto' || v === 'art' || v === 'literature' || v === 'cinema' || v === 'science' || v === 'poetry' || v === 'custom')) {
         return v;
       }
     } catch (e) {}
-    return 'art';
+    return 'auto';
   }
 
   function loadCustomQuotes() {

@@ -23,12 +23,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore mirrored artworks cache
+        uses: actions/cache@v4
+        with:
+          path: public/artworks
+          key: artworks-v1-${{ hashFiles('public/data/masterpieces-cn.json', 'public/data/masterpieces-365.json') }}
+          restore-keys: |
+            artworks-v1-
+
+      - name: Install Pillow for crisp museum image optimization
+        run: python3 -m pip install --quiet pillow
+
+      - name: Mirror & optimize CC0 museum artworks (same-origin, zero-VPN for iPad)
+        run: node scripts/mirror-artworks.mjs
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: "public"
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
