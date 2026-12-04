@@ -23,15 +23,15 @@
   }
 
   function createMasterpieceArt() {
-    // Styles: 'daily365' (365天一画+实时光影) | 'weather365' (按实时天象从365馆藏选画) | 'vangogh' | 'rothko'
+    // Modes: 'daily365' (365日一画+实时光影) | 'weather365' (按实时天象从365馆藏选画)
     let styleMode = 'daily365';
     // Framing: 'gallery' (原画完整比例+1:1高分装裱) | 'immersive' (高分满屏沉浸)
     let fitMode = 'gallery';
-    let dayOffset = 0; // allows browsing yesterday / tomorrow / random across all 365 works
+    let dayOffset = 0;
 
     try {
       const savedStyle = localStorage.getItem(STORAGE_STYLE_KEY);
-      if (savedStyle === 'daily365' || savedStyle === 'weather365' || savedStyle === 'vangogh' || savedStyle === 'rothko') {
+      if (savedStyle === 'daily365' || savedStyle === 'weather365') {
         styleMode = savedStyle;
       }
       const savedFit = localStorage.getItem(STORAGE_FIT_KEY);
@@ -43,7 +43,6 @@
     let catalog = FALLBACK_WORKS;
     let catalogLoaded = false;
 
-    // Fetch full 365-day verified CC0 high-resolution archive
     fetch('./data/masterpieces-365.json')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
@@ -69,31 +68,6 @@
     for (let i = 0; i < 30; i++) {
       dustMotes.push({ x: 0.08 + rand() * 0.84, y: 0.1 + rand() * 0.72, r: 0.9 + rand() * 1.5, phase: rand() * 6.28 });
     }
-
-    // Dynamic Van Gogh Starry Flow strokes
-    const strokes = [];
-    const vgColors = ['#183463', '#234C8A', '#3268AB', '#4E86C2', '#8CB6DB', '#E8C563', '#F5DF98', '#102242'];
-    for (let i = 0; i < 380; i++) {
-      const y = rand() * 0.80;
-      const isWarm = rand() < (y < 0.55 ? 0.24 : 0.1);
-      strokes.push({
-        x: rand(),
-        y: y,
-        len: 0.018 + rand() * 0.026,
-        thick: 2.0 + rand() * 3.2,
-        speed: 0.008 + rand() * 0.016,
-        color: isWarm ? vgColors[5 + (i % 2)] : vgColors[i % 5],
-        alpha: 0.55 + rand() * 0.38
-      });
-    }
-
-    const vgStars = [
-      { x: 0.24, y: 0.22, r: 0.055 },
-      { x: 0.48, y: 0.30, r: 0.068 },
-      { x: 0.78, y: 0.19, r: 0.082 },
-      { x: 0.63, y: 0.42, r: 0.044 },
-      { x: 0.34, y: 0.47, r: 0.040 }
-    ];
 
     let linenTile = null;
     function getLinenTile() {
@@ -176,178 +150,6 @@
       return { piece, slotNumber: piece.day || (dayIdx + 1), totalCount: total, matchedMood: null };
     }
 
-    function flowAngle(nx, ny, t) {
-      const dx1 = nx - 0.48, dy1 = ny - 0.30;
-      const d1 = Math.sqrt(dx1 * dx1 + dy1 * dy1) + 0.05;
-      const dx2 = nx - 0.74, dy2 = ny - 0.24;
-      const d2 = Math.sqrt(dx2 * dx2 + dy2 * dy2) + 0.06;
-      const swirl1 = Math.atan2(dy1, dx1) + Math.PI * 0.52;
-      const swirl2 = Math.atan2(dy2, dx2) - Math.PI * 0.48;
-      const w1 = Math.exp(-d1 * 4.2);
-      const w2 = Math.exp(-d2 * 4.6);
-      const base = Math.sin(ny * 7.5 + t * 0.25) * 0.55 + Math.cos(nx * 5.2 - t * 0.18) * 0.35;
-      const vx = Math.cos(base) * (1 - w1 * 0.7 - w2 * 0.5) + Math.cos(swirl1) * w1 * 1.4 + Math.cos(swirl2) * w2 * 1.1;
-      const vy = Math.sin(base) * (1 - w1 * 0.7 - w2 * 0.5) + Math.sin(swirl1) * w1 * 1.4 + Math.sin(swirl2) * w2 * 1.1;
-      return Math.atan2(vy, vx);
-    }
-
-    function renderVanGogh(ctx, w, h, t, dt, env) {
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#0B1733');
-      bg.addColorStop(0.55, '#142B59');
-      bg.addColorStop(0.82, '#1D3C6B');
-      bg.addColorStop(1, '#0D1422');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      const minD = Math.min(w, h);
-      for (let i = 0; i < vgStars.length; i++) {
-        const s = vgStars[i];
-        const sx = s.x * w;
-        const sy = s.y * h;
-        const sr = s.r * minD * (1 + 0.07 * Math.sin(t * 1.4 + i));
-        const g = ctx.createRadialGradient(sx, sy, sr * 0.08, sx, sy, sr * 1.6);
-        g.addColorStop(0, 'rgba(255, 240, 176, 0.92)');
-        g.addColorStop(0.32, 'rgba(238, 198, 92, 0.45)');
-        g.addColorStop(0.7, 'rgba(94, 152, 212, 0.16)');
-        g.addColorStop(1, 'rgba(20, 43, 89, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr * 1.6, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.save();
-        ctx.strokeStyle = 'rgba(246, 224, 145, 0.65)';
-        ctx.lineWidth = 2.6;
-        ctx.setLineDash([7, 5]);
-        ctx.lineDashOffset = -t * 10 * (i % 2 === 0 ? 1 : -1);
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr * 0.72, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.save();
-      ctx.lineCap = 'round';
-      const windBoost = Math.max(0.7, Math.min(2.2, (env.weather.windKmh || 10) / 10));
-      for (let i = 0; i < strokes.length; i++) {
-        const st = strokes[i];
-        const ang = flowAngle(st.x, st.y, t);
-        st.x += Math.cos(ang) * st.speed * dt * windBoost;
-        st.y += Math.sin(ang) * st.speed * dt * windBoost;
-        if (st.x < -0.04) st.x += 1.08;
-        if (st.x > 1.04) st.x -= 1.08;
-        if (st.y < -0.03) st.y = 0.76;
-        if (st.y > 0.80) st.y = 0.02;
-
-        const x0 = st.x * w;
-        const y0 = st.y * h;
-        const dx = Math.cos(ang) * st.len * minD;
-        const dy = Math.sin(ang) * st.len * minD;
-        ctx.strokeStyle = st.color;
-        ctx.globalAlpha = st.alpha;
-        ctx.lineWidth = st.thick;
-        ctx.beginPath();
-        ctx.moveTo(x0 - dx * 0.5, y0 - dy * 0.5);
-        ctx.lineTo(x0 + dx * 0.5, y0 + dy * 0.5);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      const hillY = h * 0.76;
-      ctx.fillStyle = '#111F38';
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      for (let i = 0; i <= 40; i++) {
-        const nx = i / 40;
-        const hy = hillY - Math.sin(nx * 5.2 + 0.5) * h * 0.045 - Math.cos(nx * 11) * h * 0.015;
-        ctx.lineTo(nx * w, hy);
-      }
-      ctx.lineTo(w, h);
-      ctx.closePath();
-      ctx.fill();
-
-      const spireX = w * 0.56;
-      ctx.fillStyle = '#0C1424';
-      ctx.beginPath();
-      ctx.moveTo(spireX - 8, h * 0.85);
-      ctx.lineTo(spireX, h * 0.65);
-      ctx.lineTo(spireX + 8, h * 0.85);
-      ctx.closePath();
-      ctx.fill();
-
-      const cottages = [0.34, 0.42, 0.49, 0.62, 0.70, 0.79];
-      for (let i = 0; i < cottages.length; i++) {
-        const cx = cottages[i] * w;
-        const cy = h * (0.81 + (i % 2) * 0.025);
-        ctx.fillStyle = '#0C1524';
-        ctx.fillRect(cx - 14, cy, 28, 22);
-        ctx.fillStyle = '#F6CE6E';
-        ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 1.9 + i * 2.1);
-        ctx.fillRect(cx - 7, cy + 6, 5, 6);
-        ctx.fillRect(cx + 3, cy + 6, 5, 6);
-        ctx.globalAlpha = 1;
-      }
-
-      ctx.fillStyle = '#091118';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.07, h);
-      ctx.quadraticCurveTo(w * 0.06, h * 0.62, w * 0.13, h * 0.34);
-      ctx.quadraticCurveTo(w * 0.155, h * 0.19, w * 0.18, h * 0.15);
-      ctx.quadraticCurveTo(w * 0.20, h * 0.30, w * 0.21, h * 0.52);
-      ctx.quadraticCurveTo(w * 0.24, h * 0.76, w * 0.22, h);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    function renderRothko(ctx, w, h, t, env) {
-      const temp = env.weather.tempC;
-      const cond = env.weather.condition;
-      const hour = env.weather.hour;
-      const energy = env.audioFrame ? env.audioFrame.energy : 0.12;
-
-      let pal;
-      if (hour >= 20 || hour < 5.5) {
-        pal = { ground: '#15141A', top: '#242942', mid: '#482834', bot: '#1E1A22', label: '深蓝与酒红 · 夜色色域' };
-      } else if (cond === 'rain' || cond === 'heavy_rain' || cond === 'storm') {
-        pal = { ground: '#1E2429', top: '#2E4352', mid: '#5D6E73', bot: '#242B30', label: '群青与铅灰 · 雨日色域' };
-      } else if (cond === 'snow' || temp <= 4) {
-        pal = { ground: '#D9DDD8', top: '#8E9AA6', mid: '#CBD2D6', bot: '#566470', label: '银霜与石板 · 寒冬色域' };
-      } else if (hour >= 16.5 && hour < 20) {
-        pal = { ground: '#2B1915', top: '#C4532D', mid: '#DF8E3C', bot: '#4F211B', label: '镉橙与赭红 · 暮光色域' };
-      } else {
-        pal = { ground: '#C8A677', top: '#C25132', mid: '#E3B45A', bot: '#3E5159', label: '朱砂与藤黄 · 晴昼色域' };
-      }
-
-      ctx.fillStyle = pal.ground;
-      ctx.fillRect(0, 0, w, h);
-
-      const breathe = Math.sin(t * 0.35) * 6 + energy * 14;
-      const drawSoftBlock = function (bx, by, bw, bh, color, alpha) {
-        ctx.save();
-        for (let pass = 4; pass >= 0; pass--) {
-          const inset = pass * 6;
-          ctx.fillStyle = color;
-          ctx.globalAlpha = pass === 0 ? alpha * 0.88 : alpha * (0.14 + (4 - pass) * 0.05);
-          ctx.fillRect(bx - inset, by - inset, bw + inset * 2, bh + inset * 2);
-        }
-        ctx.restore();
-      };
-
-      const mx = w * 0.085;
-      const bw = w * 0.83;
-      drawSoftBlock(mx, h * 0.075, bw, h * 0.31 + breathe * 0.4, pal.top, 0.92);
-      drawSoftBlock(mx, h * 0.425 + breathe * 0.2, bw, h * 0.24, pal.mid, 0.88);
-      drawSoftBlock(mx, h * 0.70 - breathe * 0.2, bw, h * 0.22, pal.bot, 0.92);
-
-      const pat = ctx.createPattern(getLinenTile(), 'repeat');
-      if (pat) {
-        ctx.fillStyle = pat;
-        ctx.fillRect(0, 0, w, h);
-      }
-      return pal.label;
-    }
-
     // Real-time circadian museum lighting & subtle weather atmosphere layered cleanly over artwork
     function applyLivingAtmosphere(ctx, rect, fullW, fullH, t, dt, weather, audioEnergy) {
       const cond = weather.condition;
@@ -363,7 +165,6 @@
       ctx.clip();
 
       if (isDusk) {
-        // Warm golden-hour diagonal sunlight across the canvas
         const sun = ctx.createLinearGradient(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
         sun.addColorStop(0, 'rgba(255, 194, 118, 0.16)');
         sun.addColorStop(0.55, 'rgba(244, 162, 97, 0.05)');
@@ -377,7 +178,6 @@
         ctx.fillStyle = dawn;
         ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
       } else if (isNight) {
-        // Intimate after-hours museum track spotlight (warm center, softly shaded edges)
         const pulse = 1 + Math.sin(t * 0.5) * 0.04 + audioEnergy * 0.12;
         const cx = rect.x + rect.w * 0.5;
         const cy = rect.y + rect.h * 0.44;
@@ -390,7 +190,6 @@
         ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
       }
 
-      // Subtle oil-glaze museum skylight sheen sweeping imperceptibly
       const sheenX = rect.x + rect.w * (0.28 + 0.18 * Math.sin(t * 0.18));
       const sheen = ctx.createLinearGradient(sheenX - rect.w * 0.3, rect.y, sheenX + rect.w * 0.3, rect.y + rect.h);
       sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
@@ -440,7 +239,6 @@
         ctx.fillRect(0, 0, fullW, fullH);
         ctx.restore();
       } else if (isDusk || isDawn || cond === 'clear') {
-        // Gentle gallery sunlit dust motes floating lazily in the air
         ctx.save();
         for (let i = 0; i < dustMotes.length; i++) {
           const dm = dustMotes[i];
@@ -509,13 +307,11 @@
       ctx.restore();
     }
 
-    // Museum True-Aspect Wall Presentation (zero blur upscaling, zero cropped brushstrokes, authentic gallery plaque below!)
-    function renderGalleryFraming(ctx, w, h, img, piece, slotInfo, weather, quote, t, dt, audioEnergy) {
+    function drawGalleryWall(ctx, w, h, weather) {
       const hour = weather.hour;
       const isNight = hour >= 19.2 || hour < 5.8;
       const isDusk = hour >= 16.5 && hour < 19.2;
 
-      // 1. Museum Gallery Wall Surface (adapts smoothly from warm limestone by day to intimate charcoal at night)
       const wallTop = isNight ? '#15171C' : isDusk ? '#26211F' : '#EAE4D8';
       const wallBot = isNight ? '#0E1014' : isDusk ? '#1B1716' : '#DDD6C7';
       const wallGrad = ctx.createLinearGradient(0, 0, 0, h);
@@ -524,14 +320,12 @@
       ctx.fillStyle = wallGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle wall linen texture
       const pat = ctx.createPattern(getLinenTile(), 'repeat');
       if (pat) {
         ctx.fillStyle = pat;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Soft overhead museum track light cone on the wall
       const cone = ctx.createRadialGradient(w * 0.5, h * 0.04, 10, w * 0.5, h * 0.36, Math.max(w, h) * 0.72);
       cone.addColorStop(0, isNight ? 'rgba(255, 236, 198, 0.14)' : 'rgba(255, 253, 246, 0.42)');
       cone.addColorStop(0.55, isNight ? 'rgba(255, 230, 185, 0.03)' : 'rgba(255, 250, 240, 0.08)');
@@ -539,7 +333,13 @@
       ctx.fillStyle = cone;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Compute exact true-aspect uncropped painting rectangle inside gallery stage
+      return { isNight, isDusk };
+    }
+
+    // Museum True-Aspect Wall Presentation (zero blur upscaling, zero cropped brushstrokes, authentic gallery plaque below!)
+    function renderGalleryFraming(ctx, w, h, img, piece, slotInfo, weather, quote, t, dt, audioEnergy) {
+      const { isNight, isDusk } = drawGalleryWall(ctx, w, h, weather);
+
       const minD = Math.min(w, h);
       const padX = Math.round(w * 0.068);
       const topZone = Math.round(h * 0.068);
@@ -555,7 +355,6 @@
       const dx = Math.round((w - dw) * 0.5);
       const dy = Math.round(topZone + (availH - dh) * 0.5);
 
-      // 3. Real physical museum drop shadow & recessed dark-walnut/gilded micro-molding
       ctx.save();
       ctx.shadowColor = isNight ? 'rgba(0, 0, 0, 0.72)' : 'rgba(28, 22, 16, 0.30)';
       ctx.shadowBlur = Math.round(minD * 0.045);
@@ -565,22 +364,18 @@
       ctx.fillRect(dx - 5, dy - 5, dw + 10, dh + 10);
       ctx.restore();
 
-      // Subtle antique brass inner slip
       ctx.strokeStyle = isNight ? 'rgba(198, 166, 108, 0.42)' : 'rgba(176, 146, 92, 0.55)';
       ctx.lineWidth = 1.2;
       ctx.strokeRect(dx - 1.5, dy - 1.5, dw + 3, dh + 3);
 
-      // 4. Draw painting at highest possible Retina sharpness!
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, dx, dy, dw, dh);
       ctx.restore();
 
-      // 5. Apply Real-Time Living Circadian Light & Weather Atmosphere
       applyLivingAtmosphere(ctx, { x: dx, y: dy, w: dw, h: dh }, w, h, t, dt, weather, audioEnergy);
 
-      // 6. Archival Museum Wall Label cleanly below the painting (zero overlap with canvas!)
       const inkMain = isNight || isDusk ? 'rgba(244, 238, 228, 0.94)' : '#23201C';
       const inkSub = isNight || isDusk ? 'rgba(192, 184, 172, 0.72)' : '#6B645A';
       const accent = isNight || isDusk ? '#D8A262' : '#A63E2E';
@@ -593,7 +388,6 @@
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
 
-      // Row 1: 365-Day Exhibition Badge + Live Weather Light Tag
       const tagSize = Math.max(10, Math.round(minD * 0.0155));
       ctx.font = '500 ' + tagSize + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillStyle = accent;
@@ -604,7 +398,6 @@
         '  ·  ' + (piece.w >= 1686 ? '1686P HD' : 'HD');
       ctx.fillText(dayTag, labelX, labelTop);
 
-      // Row 2: Painting Title (Chinese + original English if both available)
       const titleSize = Math.max(14, Math.round(minD * 0.025));
       ctx.font = '500 ' + titleSize + 'px "Songti SC", "STSong", Georgia, serif';
       ctx.fillStyle = inkMain;
@@ -615,7 +408,6 @@
       }
       ctx.fillText(displayTitle, labelX, labelTop + tagSize * 1.55);
 
-      // Row 3: Artist, Year, Real Physical Dimensions & Museum Provenance
       const artistName = piece.ac ? piece.ac + ' (' + piece.a + ')' : piece.a;
       const metaParts = [artistName];
       if (piece.y) metaParts.push(piece.y);
@@ -631,7 +423,6 @@
       }
       ctx.fillText(trimMeta, labelX, labelTop + tagSize * 1.55 + titleSize * 1.38);
 
-      // Row 4: Curated Art / Literature Quote gently separated by hairline with generous breathing room
       const qY = labelTop + tagSize * 1.55 + titleSize * 1.38 + metaSize * 2.15;
       if (qY + metaSize * 1.8 < h - 6) {
         ctx.strokeStyle = isNight || isDusk ? 'rgba(255,255,255,0.14)' : 'rgba(40,34,26,0.14)';
@@ -654,6 +445,48 @@
       ctx.restore();
     }
 
+    function renderLoadingOrOffline(ctx, w, h, piece, slotInfo, weather, failed, t) {
+      const { isNight, isDusk } = drawGalleryWall(ctx, w, h, weather);
+      const inkMain = isNight || isDusk ? 'rgba(244, 238, 228, 0.88)' : '#23201C';
+      const inkSub = isNight || isDusk ? 'rgba(192, 184, 172, 0.65)' : '#6B645A';
+      const minD = Math.min(w, h);
+
+      // Quiet museum frame outline while 1686P scan streams in
+      const fw = Math.round(w * 0.68);
+      const fh = Math.round(h * 0.44);
+      const fx = Math.round((w - fw) * 0.5);
+      const fy = Math.round(h * 0.22);
+
+      ctx.save();
+      ctx.strokeStyle = isNight || isDusk ? 'rgba(216, 198, 166, 0.22)' : 'rgba(48, 40, 32, 0.18)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(fx, fy, fw, fh);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = inkMain;
+      ctx.font = '500 ' + Math.max(14, Math.round(minD * 0.025)) + 'px "Songti SC", "STSong", serif';
+      const pulse = failed ? 0.85 : 0.55 + 0.35 * Math.sin(t * 2.4);
+      ctx.globalAlpha = pulse;
+      ctx.fillText(
+        failed ? '当前处于离线状态，联网后自动呈现高清真迹' : '正在从馆藏调取 1686P 真迹…',
+        w * 0.5,
+        fy + fh * 0.44
+      );
+
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = inkSub;
+      ctx.font = '400 ' + Math.max(11, Math.round(minD * 0.018)) + 'px -apple-system, "PingFang SC", sans-serif';
+      const nameStr = (piece.tc ? '《' + piece.tc + '》' : piece.t) + ' · ' + (piece.ac || piece.a);
+      ctx.fillText(nameStr.slice(0, 42), w * 0.5, fy + fh * 0.58);
+      ctx.fillText(
+        'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount + ' · 芝加哥艺术学院 CC0',
+        w * 0.5,
+        fy + fh * 0.70
+      );
+      ctx.restore();
+    }
+
     let lastT = 0;
 
     function render(ctx, w, h, t, env) {
@@ -673,19 +506,6 @@
           })
         : { text: almanac.verse.line, source: almanac.verse.author };
 
-      if (styleMode === 'vangogh') {
-        renderVanGogh(ctx, w, h, t, dt, env);
-        drawImmersivePlacard(ctx, w, h, '《星夜流场》· 致敬文森特·梵高', '实时油画流场笔触 · ' + quote.source, quote, 'GENERATIVE OIL FLOW');
-        return;
-      }
-
-      if (styleMode === 'rothko') {
-        const rothkoTitle = renderRothko(ctx, w, h, t, env);
-        drawImmersivePlacard(ctx, w, h, '《' + rothkoTitle + '》· 致敬马克·罗斯科', '随温度与光线呼吸 · ' + quote.source, quote, 'GENERATIVE COLOR FIELD');
-        return;
-      }
-
-      // 365-Day Verified CC0 Museum Collection (Daily Unique OR Weather-Matched)
       const slotInfo = pickPainting(almanac, weather);
       const piece = slotInfo.piece;
       const entry = ensureImage(piece);
@@ -694,7 +514,6 @@
         if (fitMode === 'gallery') {
           renderGalleryFraming(ctx, w, h, entry.img, piece, slotInfo, weather, quote, t, dt, audioEnergy);
         } else {
-          // High-Res 1686px Full-Bleed Immersive Mode
           const zoom = 1.015 + 0.015 * Math.sin(t * 0.14);
           const panX = Math.sin(t * 0.09) * 6;
           const panY = Math.cos(t * 0.07) * 5;
@@ -720,18 +539,7 @@
           drawImmersivePlacard(ctx, w, h, titleStr, creditStr, quote, badge);
         }
       } else {
-        // Seamless offline / loading fallback
-        renderVanGogh(ctx, w, h, t, dt, env);
-        const loadingTitle = entry.failed
-          ? '《星夜流场》· 离线名画模式'
-          : '正在调取高分真迹：' + (piece.tc ? '《' + piece.tc + '》' : piece.t) + '…';
-        drawImmersivePlacard(
-          ctx, w, h,
-          loadingTitle,
-          'NO. ' + String(slotInfo.slotNumber).padStart(3, '0') + ' / ' + slotInfo.totalCount + ' · 芝加哥艺术学院 CC0',
-          quote,
-          'LOADING 1686P MASTERPIECE'
-        );
+        renderLoadingOrOffline(ctx, w, h, piece, slotInfo, weather, entry.failed, t);
       }
     }
 
@@ -741,7 +549,7 @@
       subtitle: '365 日高清馆藏 · 实时光线与天象融汇',
       getStyle: function () { return styleMode; },
       setStyle: function (m) {
-        if (m === 'daily365' || m === 'weather365' || m === 'vangogh' || m === 'rothko') {
+        if (m === 'daily365' || m === 'weather365') {
           styleMode = m;
           try { localStorage.setItem(STORAGE_STYLE_KEY, m); } catch (e) {}
         }

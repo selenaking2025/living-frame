@@ -127,9 +127,7 @@
       const cur = work.getStyle();
       const opts = [
         { k: 'daily365', label: '365日一画（实时光影）' },
-        { k: 'weather365', label: '按实时天象换画' },
-        { k: 'vangogh', label: '动态梵高星空' },
-        { k: 'rothko', label: '罗斯科色域' }
+        { k: 'weather365', label: '按实时天象换画' }
       ];
       for (let i = 0; i < opts.length; i++) {
         const b = document.createElement('button');
@@ -144,66 +142,63 @@
         subStylePills.appendChild(b);
       }
 
-      // Framing & 365-day browsing controls (only when viewing CC0 museum paintings)
-      if (cur === 'daily365' || cur === 'weather365') {
-        const fitCur = work.getFit();
-        const fitToggle = document.createElement('button');
-        fitToggle.type = 'button';
-        fitToggle.className = 'pill' + (fitCur === 'gallery' ? ' active' : '');
-        fitToggle.textContent = fitCur === 'gallery' ? '画幅：完整原画装裱' : '画幅：满屏沉浸裁切';
-        fitToggle.addEventListener('click', function () {
-          const nextFit = work.getFit() === 'gallery' ? 'immersive' : 'gallery';
-          work.setFit(nextFit);
-          renderSubStyleControls();
-          showToast(nextFit === 'gallery' ? '完整原画装裱（1:1 高清无裁切）' : '满屏沉浸模式（1686P 高分）');
-        });
-        subStylePills.appendChild(fitToggle);
+      const fitCur = work.getFit();
+      const fitToggle = document.createElement('button');
+      fitToggle.type = 'button';
+      fitToggle.className = 'pill' + (fitCur === 'gallery' ? ' active' : '');
+      fitToggle.textContent = fitCur === 'gallery' ? '画幅：完整原画装裱' : '画幅：满屏沉浸裁切';
+      fitToggle.addEventListener('click', function () {
+        const nextFit = work.getFit() === 'gallery' ? 'immersive' : 'gallery';
+        work.setFit(nextFit);
+        renderSubStyleControls();
+        showToast(nextFit === 'gallery' ? '完整原画装裱（1:1 高清无裁切）' : '满屏沉浸模式（1686P 高分）');
+      });
+      subStylePills.appendChild(fitToggle);
 
-        const prevBtn = document.createElement('button');
-        prevBtn.type = 'button';
-        prevBtn.className = 'pill';
-        prevBtn.textContent = '上一幅';
-        prevBtn.addEventListener('click', function () {
-          work.stepDay(-1);
-          renderSubStyleControls();
-          showToast('已切换至上一幅馆藏');
-        });
-        subStylePills.appendChild(prevBtn);
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'pill';
+      prevBtn.textContent = '上一幅';
+      prevBtn.addEventListener('click', function () {
+        work.stepDay(-1);
+        renderSubStyleControls();
+        showToast('已切换至上一幅馆藏');
+      });
+      subStylePills.appendChild(prevBtn);
 
-        const nextBtn = document.createElement('button');
-        nextBtn.type = 'button';
-        nextBtn.className = 'pill';
-        nextBtn.textContent = '下一幅';
-        nextBtn.addEventListener('click', function () {
-          work.stepDay(1);
-          renderSubStyleControls();
-          showToast('已切换至下一幅馆藏');
-        });
-        subStylePills.appendChild(nextBtn);
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'pill';
+      nextBtn.textContent = '下一幅';
+      nextBtn.addEventListener('click', function () {
+        work.stepDay(1);
+        renderSubStyleControls();
+        showToast('已切换至下一幅馆藏');
+      });
+      subStylePills.appendChild(nextBtn);
 
-        const randBtn = document.createElement('button');
-        randBtn.type = 'button';
-        randBtn.className = 'pill';
-        randBtn.textContent = '随机漫游';
-        randBtn.addEventListener('click', function () {
-          work.randomDay();
-          renderSubStyleControls();
-          showToast('从 365 幅馆藏中随机抽取一幅');
-        });
-        subStylePills.appendChild(randBtn);
+      const randBtn = document.createElement('button');
+      randBtn.type = 'button';
+      randBtn.className = 'pill';
+      randBtn.textContent = '随机漫游';
+      randBtn.addEventListener('click', function () {
+        work.randomDay();
+        renderSubStyleControls();
+        showToast('从 365 幅馆藏中随机抽取一幅');
+      });
+      subStylePills.appendChild(randBtn);
 
-        if (work.getDayOffset() !== 0) {
-          const todayBtn = document.createElement('button');
-          todayBtn.type = 'button';
-          todayBtn.className = 'pill accent-active';
-          todayBtn.textContent = '回到今日';
-          todayBtn.addEventListener('click', function () {
-            work.resetToday();
-            renderSubStyleControls();
-            showToast('已回到今日专属馆藏');
-          });
-          subStylePills.appendChild(todayBtn);
-        }
+      if (work.getDayOffset() !== 0) {
+        const todayBtn = document.createElement('button');
+        todayBtn.type = 'button';
+        todayBtn.className = 'pill accent-active';
+        todayBtn.textContent = '回到今日';
+        todayBtn.addEventListener('click', function () {
+          work.resetToday();
+          renderSubStyleControls();
+          showToast('已回到今日专属馆藏');
+        });
+        subStylePills.appendChild(todayBtn);
       }
     } else if (work.id === 'cat') {
       subStyleSection.style.display = '';
