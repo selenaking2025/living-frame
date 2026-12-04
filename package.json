@@ -1,0 +1,9 @@
+{
+  "name": "living-frame",
+  "version": "1.0.0",
+  "description": "浮生画匣 · Living Frame — Real-time generative art frame for iPad mini 4",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
