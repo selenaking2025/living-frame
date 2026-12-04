@@ -2,14 +2,14 @@
   "name": "浮生画匣 · Living Frame",
   "short_name": "浮生画匣",
   "description": "与现实天象、节气与音乐联动的活体画框",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#EFEAE0",
   "theme_color": "#14161A",
   "orientation": "any",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

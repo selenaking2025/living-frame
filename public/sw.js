@@ -1,18 +1,18 @@
-const CACHE_NAME = 'living-frame-v2';
+const CACHE_NAME = 'living-frame-v3';
 const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/styles.css',
-  '/manifest.json',
-  '/icon.svg',
-  '/js/almanac.js',
-  '/js/weather.js',
-  '/js/audio.js',
-  '/js/art-ink.js',
-  '/js/art-pixel.js',
-  '/js/art-music.js',
-  '/js/art-daily.js',
-  '/js/app.js'
+  './',
+  './index.html',
+  './styles.css',
+  './manifest.json',
+  './icon.svg',
+  './js/almanac.js',
+  './js/weather.js',
+  './js/audio.js',
+  './js/art-ink.js',
+  './js/art-pixel.js',
+  './js/art-music.js',
+  './js/art-daily.js',
+  './js/app.js'
 ];
 
 self.addEventListener('install', function (event) {
@@ -42,7 +42,7 @@ self.addEventListener('fetch', function (event) {
   const url = new URL(req.url);
 
   // Never cache local Mac API or external weather API in SW
-  if (url.pathname.indexOf('/api/') === 0 || url.origin !== self.location.origin) {
+  if (url.pathname.indexOf('/api/') !== -1 || url.origin !== self.location.origin) {
     return;
   }
 
@@ -60,7 +60,7 @@ self.addEventListener('fetch', function (event) {
       })
       .catch(function () {
         return caches.match(req).then(function (cached) {
-          return cached || caches.match('/index.html');
+          return cached || caches.match('./index.html');
         });
       })
   );

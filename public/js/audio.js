@@ -309,6 +309,10 @@
   }
 
   function start() {
+    // Skip local Mac companion API polling when hosted on static HTTPS pages (e.g. GitHub Pages)
+    if (window.location && /\.github\.io$/i.test(window.location.hostname)) {
+      return;
+    }
     pollMacNowPlaying();
   }
 

@@ -21,10 +21,17 @@
 
 ## 快速开始
 
-### 环境要求
+### 方式一：直接打开在线 HTTPS 版（推荐，无需开电脑）
+直接用 iPad mini 4 的 Safari 访问：
+**https://selenaking2025.github.io/living-frame/**
+
+点 **分享 → 添加到主屏幕** 即可全屏离线常亮，并支持 HTTPS 环境下的「环境拾音」律动。
+
+### 方式二：本机 Mac 联动版（额外支持自动联动 Apple Music / Spotify / 网易云 / QQ 音乐）
+#### 环境要求
 - Node.js 18+（零 `npm install` 依赖）
 
-### 启动本地服务
+#### 启动本地服务
 ```bash
 node server.mjs
 ```

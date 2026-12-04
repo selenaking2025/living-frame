@@ -460,23 +460,29 @@
     }
   }, 15000);
 
-  // Fetch local Mac LAN hint if served from Mac companion server
-  fetch('/api/info')
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (info) {
-      if (info && info.addresses && info.addresses.length > 0) {
-        const urls = info.addresses.map(function (a) { return '<code>' + a.url + '</code>'; }).join(' 或 ');
-        lanHintEl.innerHTML =
-          'iPad mini 4 同 Wi-Fi 下用 Safari 打开 ' + urls +
-          ' → 点分享按钮 → <b>添加到主屏幕</b>，即可全屏无边框独立运行（断连电脑后依然可运行）。';
-      }
-    })
-    .catch(function () {});
+  // Fetch local Mac LAN hint if served from Mac companion server (skip on static GitHub Pages)
+  const isStaticPages = window.location && /\.github\.io$/i.test(window.location.hostname);
+  if (isStaticPages) {
+    lanHintEl.innerHTML =
+      '当前运行在 <b>HTTPS 独立云端版</b>：点 Safari 分享 → <b>添加到主屏幕</b> 即可全屏离线常亮，并可直接开启「环境拾音」让《浮世音浪》随房间音乐起舞。';
+  } else {
+    fetch('./api/info')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (info) {
+        if (info && info.addresses && info.addresses.length > 0) {
+          const urls = info.addresses.map(function (a) { return '<code>' + a.url + '</code>'; }).join(' 或 ');
+          lanHintEl.innerHTML =
+            'iPad mini 4 同 Wi-Fi 下用 Safari 打开 ' + urls +
+            ' → 点分享按钮 → <b>添加到主屏幕</b>，即可全屏无边框独立运行（断连电脑后依然可运行）。';
+        }
+      })
+      .catch(function () {});
+  }
 
   // Register Service Worker for standalone offline PWA capability
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').catch(function () {});
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
     });
   }
 
