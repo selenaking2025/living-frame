@@ -1,4 +1,4 @@
-const CACHE_NAME = 'living-frame-v6';
+const CACHE_NAME = 'living-frame-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,6 @@ const CORE_ASSETS = [
   './js/art-ink.js',
   './js/art-pixel.js',
   './js/art-masterpiece.js',
-  './js/art-cinema.js',
   './js/art-cat.js',
   './js/art-music.js',
   './js/art-daily.js',

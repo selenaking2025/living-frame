@@ -24,18 +24,17 @@
     nightDim: saved.nightDim !== undefined ? saved.nightDim : true
   };
 
-  // Initialize the 7 living exhibits
+  // Initialize the 6 living exhibits
   const works = [
     window.LF.createInkArt(),
     window.LF.createPixelArt(),
     window.LF.createMasterpieceArt(),
-    window.LF.createCinemaArt(),
     window.LF.createCatArt(),
     window.LF.createMusicArt(),
     window.LF.createDailyArt()
   ];
 
-  const MUSIC_INDEX = 5;
+  const MUSIC_INDEX = 4;
 
   let activeIndex = Math.max(0, Math.min(works.length - 1, prefs.workIndex));
   let previousWorkBeforeMusic = activeIndex === MUSIC_INDEX ? 0 : activeIndex;
@@ -112,7 +111,7 @@
   function resolveMatTheme(weather) {
     if (prefs.matMode !== 'auto') return prefs.matMode;
     const id = works[activeIndex].id;
-    if (id === 'music' || id === 'cinema') return 'ink';
+    if (id === 'music') return 'ink';
     if (weather.hour >= 19.2 || weather.hour < 6.0) return 'ink';
     return 'paper';
   }
@@ -205,29 +204,6 @@
           });
           subStylePills.appendChild(todayBtn);
         }
-      }
-    } else if (work.id === 'cinema') {
-      subStyleSection.style.display = '';
-      subStyleLabel.textContent = '胶片剧场 · 电影片场';
-      subStyleHint.textContent = '35mm 宽银幕与双语字幕';
-      const cur = work.getScene();
-      const opts = [
-        { k: 'auto', label: '随天象自动选片' },
-        { k: 'express', label: '韦斯·安德森列车窗' },
-        { k: 'seaside', label: '海滨铁道道口' },
-        { k: 'cyber', label: '赛博雨夜窗景' }
-      ];
-      for (let i = 0; i < opts.length; i++) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pill' + (cur === opts[i].k ? ' active' : '');
-        b.textContent = opts[i].label;
-        b.addEventListener('click', function () {
-          work.setScene(opts[i].k);
-          renderSubStyleControls();
-          showToast('切换片场：' + opts[i].label);
-        });
-        subStylePills.appendChild(b);
       }
     } else if (work.id === 'cat') {
       subStyleSection.style.display = '';
@@ -676,7 +652,7 @@
       const elapsed = Date.now() - lastRotateAt;
       if (elapsed >= prefs.rotateMins * 60 * 1000) {
         // Rotate among all non-music exhibits
-        const scenicOrder = [0, 1, 2, 3, 4, 6];
+        const scenicOrder = [0, 1, 2, 3, 5];
         const pos = scenicOrder.indexOf(activeIndex);
         const nextWork = scenicOrder[(pos + 1) % scenicOrder.length];
         switchWork(nextWork, { silent: true });
