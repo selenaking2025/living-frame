@@ -27,7 +27,7 @@
   const toastEl = $('toast');
 
   const MONTH_CN = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
-  const MONTH_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
   const HALL_NAME = { mix: '中西合璧', cn: '中国历代', west: '西方馆藏' };
 
@@ -82,7 +82,7 @@
     if (document.body.getAttribute('data-tone') !== live.tone) {
       document.body.setAttribute('data-tone', live.tone);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', live.tone === 'dark' ? '#121315' : '#F1ECE2');
+      if (meta) meta.setAttribute('content', live.tone === 'dark' ? '#111214' : '#F5F1E9');
     }
 
     const dow = now.getDay();
@@ -99,7 +99,7 @@
     setText('cAlias', sc.alias);
 
     const termName = alm.solarTerm.name;
-    setText('seal', '<i>' + termName.charAt(0) + '</i><i>' + termName.charAt(1) + '</i>', true);
+    setText('seal', termName);
     const lunarParts = [LF.almanac.getGanzhiYear(now) + '年', '农历' + alm.lunar];
     if (alm.solarTerm.dayInto === 1) lunarParts.push('今日' + termName);
     lunarParts.push(alm.moon.name);
@@ -107,7 +107,7 @@
     setText('aNote', forecastNote(w));
 
     const preview = w.isDemo ? '<span style="color:var(--accent)">预演 · </span>' : '';
-    setText('aWeather', preview + esc(w.cityName) + '　' + esc(w.conditionCn) + '　<b>' + w.tempC + '°</b>', true);
+    setText('aWeather', preview + esc(w.cityName) + ' · ' + esc(w.conditionCn) + ' <b>' + w.tempC + '°</b>', true);
 
     const realHour = now.getHours() + now.getMinutes() / 60;
     $('nightVeil').style.opacity = prefs.nightDim && !w.isDemo && (realHour >= 23 || realHour < 6.25) ? '0.38' : '0';
@@ -119,23 +119,23 @@
   let currentLayout = '';
   let lastPieceKey = '';
 
-  // Pick the layout driven by the painting's own orientation (portrait vs landscape)
-  // so the painting always claims the hero area without wasting margins.
+  // Inside the museum mat: ultra-tall scrolls (and portrait/square works on
+  // landscape screens) sit full-height on the left with a vertical placard beside
+  // them; standard & landscape works sit large on top with the placard below.
   function chooseLayout(piece) {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const ratio = piece && piece.w && piece.h ? piece.w / piece.h : 1;
 
     if (W < 540) {
-      const side = Math.round(Math.max(172, W * 0.37));
-      return { layout: W >= 450 && ratio < 0.65 ? 'side' : 'stack', side: side };
+      return { layout: 'stack', side: 200 };
     }
     if (W > H) {
-      const side = Math.round(Math.min(300, Math.max(244, W * 0.275)));
-      return { layout: ratio < 1.08 ? 'side' : 'stack', side: side };
+      const side = Math.round(Math.min(280, Math.max(228, W * 0.255)));
+      return { layout: ratio < 1.04 ? 'side' : 'stack', side: side };
     }
-    const side = Math.round(Math.min(252, Math.max(204, W * 0.305)));
-    return { layout: ratio < 0.76 ? 'side' : 'stack', side: side };
+    const side = Math.round(Math.min(238, Math.max(200, W * 0.295)));
+    return { layout: ratio < 0.62 ? 'side' : 'stack', side: side };
   }
 
   let currentVerseText = '';
@@ -156,8 +156,8 @@
     page.style.setProperty('--side', pick.side + 'px');
     let changed = false;
     if (pick.layout !== currentLayout) {
-      page.classList.remove('layout-stack', 'layout-side');
-      page.classList.add('layout-' + pick.layout);
+      page.classList.remove('mat-stack', 'mat-side');
+      page.classList.add('mat-' + pick.layout);
       currentLayout = pick.layout;
       changed = true;
     }
@@ -172,32 +172,31 @@
     const isCn = p.cat === 'cn';
 
     const title = isCn ? p.tc : (p.tc || p.t);
+    const dim = p.d ? p.d.replace(/\s+/g, '\u00A0') : '';
     const metaParts = isCn
-      ? [p.dy + ' · ' + p.ac, p.med, p.d]
-      : [(p.ac ? p.ac + ' ' : '') + p.a, p.y, p.d];
-    const no = String(info.slotNumber).padStart(3, '0') + '/' + info.totalCount;
-    const creditParts = ['克利夫兰艺术博物馆 · CC0', HALL_NAME[info.hall] + ' ' + no];
-    if (info.matchedMood) creditParts.push('随天气');
-    if (art.getState() === 'failed') creditParts.push('图像暂不可用');
+      ? [p.dy + ' · ' + p.ac, p.med, dim]
+      : [(p.ac ? p.ac + ' ' : '') + p.a, p.y, dim];
+    const no = String(info.slotNumber).padStart(3, '0') + ' / ' + info.totalCount;
+    const eyebrowParts = ['NO. ' + no, HALL_NAME[info.hall]];
+    if (info.matchedMood) eyebrowParts.push('随天气');
+    else eyebrowParts.push('每日馆藏');
+    if (art.getState() === 'failed') eyebrowParts.push('图像暂不可用');
 
     return {
       key: info.hall + p.id + quote.text + art.getState() + art.getDayOffset(),
       piece: p,
       title: title || '',
       latin: !/[\u4e00-\u9fff]/.test(title || ''),
-      meta: metaParts.filter(Boolean),
-      creditParts: creditParts,
+      metaText: metaParts.filter(Boolean).join(' · '),
+      eyebrow: eyebrowParts.join(' · '),
       verse: quote.text || '',
-      source: quote.source || '',
-      no: no
+      source: quote.source || ''
     };
   }
 
   function renderCaption(force) {
     const c = captionContent();
-    const num = Number(c.no.split('/')[0]) || c.no.split('/')[0];
     $('todayChip').hidden = art.getDayOffset() === 0;
-    $('todayChipText').textContent = '第 ' + num + ' 幅';
     if (!force && c.key === captionKey) return;
     const first = !captionKey;
     const pk = c.piece.cat + '-' + c.piece.id;
@@ -210,10 +209,10 @@
         applyLayout(c.piece);
         resizeCanvas();
       }
+      $('capNo').textContent = c.eyebrow;
       $('capTitle').textContent = c.title;
       $('capTitle').classList.toggle('is-latin', c.latin);
-      $('capMeta').innerHTML = c.meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
-      $('capCredit').innerHTML = c.creditParts.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
+      $('capMeta').textContent = c.metaText;
       $('capSource').textContent = c.source;
       updateVerseDirection(c.verse);
       page.classList.remove('is-swapping', 'is-relayout');
@@ -251,6 +250,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  let lastPlX = -1;
   let lastFrame = 0;
   let t0 = 0;
   function frame(ts) {
@@ -261,13 +261,24 @@
     const w = canvas.width / dpr;
     const h = canvas.height / dpr;
     if (!live.weather || w < 10 || h < 10) return;
-    art.render(ctx, w, h, (ts - t0) / 1000, {
+    const res = art.render(ctx, w, h, (ts - t0) / 1000, {
       weather: live.weather,
       almanac: live.almanac,
       tone: live.tone,
-      pad: 18,
+      pad: 16,
       dpr: dpr
     });
+    // Optical museum alignment: align placard left edge to painting frame left edge in mat-stack
+    if (res && res.rect) {
+      const innerW = w - 32;
+      const rawX = Math.max(0, Math.round(res.rect.x - 16));
+      const maxX = Math.max(0, Math.round(innerW - 360));
+      const targetX = currentLayout === 'stack' && window.innerWidth <= 880 ? Math.min(rawX, maxX) : 0;
+      if (targetX !== lastPlX) {
+        lastPlX = targetX;
+        page.style.setProperty('--pl-x', targetX + 'px');
+      }
+    }
   }
 
   // ------------------------------------------------------------ navigation

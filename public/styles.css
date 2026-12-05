@@ -36,15 +36,18 @@
 }
 
 body[data-tone='light'] {
-  --paper: #F1ECE2;
-  --paper-hi: rgba(255, 253, 248, 0.55);
+  --paper: #F5F1E9;
+  --mat: #ECE7DC;
+  --mat-hi: rgba(255, 253, 248, 0.62);
+  --mat-shadow: inset 0 2px 20px rgba(54, 42, 26, 0.10), inset 0 0 0 1px rgba(54, 42, 26, 0.08);
+  --paper-hi: rgba(255, 253, 248, 0.42);
   --ink: #1F1C18;
-  --ink-2: #39332C;
-  --sub: #776E62;
-  --faint: #A1978A;
+  --ink-2: #3D3730;
+  --sub: #746B60;
+  --faint: #9B9184;
   --rule: rgba(31, 28, 24, 0.13);
   --rule-strong: rgba(31, 28, 24, 0.62);
-  --accent: #B0391F;
+  --accent: #B13B22;
   --sheet: #F8F5EF;
   --raised: #FFFFFF;
   --well: rgba(31, 28, 24, 0.055);
@@ -55,15 +58,18 @@ body[data-tone='light'] {
 }
 
 body[data-tone='dark'] {
-  --paper: #121315;
-  --paper-hi: rgba(255, 240, 214, 0.035);
+  --paper: #111214;
+  --mat: #17191D;
+  --mat-hi: rgba(255, 240, 214, 0.032);
+  --mat-shadow: inset 0 2px 26px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
+  --paper-hi: rgba(255, 240, 214, 0.025);
   --ink: #ECE5D8;
-  --ink-2: #D3CBBD;
-  --sub: #979084;
+  --ink-2: #D2CABB;
+  --sub: #958E82;
   --faint: #6B665E;
-  --rule: rgba(236, 229, 216, 0.11);
+  --rule: rgba(236, 229, 216, 0.12);
   --rule-strong: rgba(236, 229, 216, 0.5);
-  --accent: #DC7B52;
+  --accent: #D9744E;
   --sheet: #1B1C20;
   --raised: #2C2E34;
   --well: rgba(255, 255, 255, 0.055);
@@ -114,411 +120,440 @@ button {
 /* ---------------------------------------------------------------- page */
 
 .page {
-  --m: clamp(18px, 3.2vw, 30px);
+  --m: clamp(16px, 2.8vw, 24px);
+  --pl-x: 0px;
   --side: 240px;
   position: relative;
   height: 100%;
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: clamp(12px, 1.5vh, 16px);
   padding:
-    calc(env(safe-area-inset-top, 0px) + clamp(16px, 2.2vh, 24px))
+    calc(env(safe-area-inset-top, 0px) + clamp(14px, 2vh, 22px))
     var(--m)
-    calc(env(safe-area-inset-bottom, 0px) + clamp(16px, 2.2vh, 24px));
+    calc(env(safe-area-inset-bottom, 0px) + clamp(12px, 1.6vh, 18px));
   transition: transform 1s ease;
 }
 
-.cal, .work, .verse { transition: opacity 0.4s ease, transform 0.5s var(--ease); }
-.plate { transition: opacity 0.35s ease; }
-.page.is-swapping .work,
-.page.is-swapping .verse { opacity: 0; transform: translateY(4px); }
+.placard, .plate { transition: opacity 0.38s ease, transform 0.48s var(--ease); }
+.page.is-swapping .placard { opacity: 0; transform: translateY(3px); }
 .page.is-relayout .plate,
-.page.is-relayout .cal { opacity: 0; }
+.page.is-relayout .placard { opacity: 0; }
 
-/* -- shared pieces -------------------------------------------------- */
+/* ---------------------------------------------------------------- museum mat */
 
-.date-day {
-  font-family: var(--didone);
-  font-weight: 500;
-  line-height: 0.74;
-  letter-spacing: -0.03em;
-  font-variant-numeric: lining-nums;
-  transition: color 1.2s ease;
-}
-.date-day.is-red { color: var(--accent); }
-
-.date-side { display: flex; flex-direction: column; gap: 4px; }
-.date-month { font-weight: 600; letter-spacing: 0.1em; line-height: 1.1; }
-.date-en {
-  font-family: var(--didone-text);
-  font-weight: 500;
-  font-size: 10px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--sub);
-}
-.date-week { letter-spacing: 0.12em; color: var(--ink-2); }
-
-.clock-time {
-  font-family: var(--didone);
-  font-weight: 500;
-  line-height: 0.8;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.clock-shichen { letter-spacing: 0.1em; color: var(--sub); white-space: nowrap; }
-.clock-shichen b { font-weight: 600; color: var(--ink); margin-right: 7px; }
-
-.cal-almanac { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-.cal-lines { flex: 1; min-width: 0; }
-.cal-lines p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.6;
-  letter-spacing: 0.06em;
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cal-lines b {
-  font-family: var(--didone);
-  font-weight: 500;
-  font-size: 17px;
-  letter-spacing: 0;
-  color: var(--ink);
-}
-.cal-lines .cal-note { color: var(--sub); font-size: 12.5px; }
-.cal-lines .cal-note:empty { display: none; }
-
-/* a small vermilion seal carrying today's solar term */
-.seal {
-  flex-shrink: 0;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  padding: 4px 0;
+.gallery-mat {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
   border-radius: 3px;
-  background: var(--accent);
-  color: var(--paper);
-  font-weight: 600;
-  font-size: 12.5px;
-  line-height: 1.15;
-  font-style: normal;
-  box-shadow: inset 0 0 0 1.5px var(--accent), inset 0 0 0 2.5px rgba(255, 255, 255, 0.35);
-  transition: background-color 1.2s ease;
+  background:
+    radial-gradient(125% 85% at 50% 0%, var(--mat-hi), transparent 68%),
+    var(--mat);
+  box-shadow: var(--mat-shadow);
+  overflow: hidden;
+  transition: background-color 1.6s ease, box-shadow 1.2s ease;
 }
-.seal i { font-style: normal; }
 
 .plate {
   grid-area: plate;
   position: relative;
   min-height: 0;
   min-width: 0;
-  margin: -18px;
+  margin: -16px;
 }
-.plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.plate canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 
-.work { grid-area: work; min-width: 0; }
+.placard {
+  grid-area: placard;
+  min-width: 0;
+  min-height: 0;
+}
+
+.placard-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 5px;
+}
+.placard-no {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.back-today {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--sub);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.back-today:active { transform: scale(0.96); background: var(--ink); color: var(--paper); }
+.back-today[hidden] { display: none; }
+
 .work-title {
   margin: 0;
   font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0.06em;
+  line-height: 1.28;
+  letter-spacing: 0.05em;
+  color: var(--ink);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.work-title.is-latin { letter-spacing: 0.005em; }
+.work-title.is-latin { letter-spacing: 0.01em; }
+
 .work-meta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  row-gap: 1px;
-  margin: 6px 0 0;
-  font-size: 13px;
+  margin: 4px 0 0;
+  font-size: 12.5px;
   line-height: 1.55;
   letter-spacing: 0.04em;
+  color: var(--sub);
+}
+
+.verse {
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.verse p {
+  margin: 0;
   color: var(--ink-2);
-}
-.work-meta span { white-space: nowrap; }
-.work-credit {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 10px;
-  row-gap: 2px;
-  margin: 4px 0 0;
-  font-family: var(--sans);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--faint);
-}
-.work-credit span { white-space: nowrap; }
-
-.back-today {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 10px;
-  padding: 4px 4px 4px 11px;
-  max-width: 100%;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: transparent;
-  font-size: 12.5px;
   letter-spacing: 0.05em;
-  color: var(--sub);
-  white-space: nowrap;
-  transition: border-color 0.2s ease, transform 0.2s ease;
 }
-.back-today:active { transform: scale(0.97); }
-.back-today[hidden] { display: none; }
-.back-today span { overflow: hidden; text-overflow: ellipsis; }
-.back-today b {
-  flex-shrink: 0;
-  white-space: nowrap;
-  font-weight: 600;
-  padding: 3.5px 10px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.verse { grid-area: verse; margin: 0; min-width: 0; min-height: 0; }
-.verse p { margin: 0; color: var(--ink); letter-spacing: 0.06em; }
 .verse cite {
-  display: block;
   font-style: normal;
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
   color: var(--sub);
+  letter-spacing: 0.08em;
 }
-.verse cite:not(:empty)::before { content: '— '; }
 
 /* ===================================================================
-   STACK — landscape (and portrait-screen near-square) paintings:
-   editorial calendar header on top, full-width hero painting in the
-   center, museum placard and verse joined beneath.
+   MAT-STACK — museum vertical exhibition mat (painting on top,
+   quiet placard aligned directly underneath inside the recessed mat)
    =================================================================== */
 
-.layout-stack {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+.mat-stack .gallery-mat {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
-    'cal   cal'
-    'plate plate'
-    'work  verse';
-  row-gap: clamp(14px, 2vh, 20px);
-  column-gap: 0;
+    'plate'
+    'placard';
+  row-gap: clamp(16px, 2.2vh, 24px);
+  padding: clamp(22px, 3.2vh, 36px) clamp(22px, 3.8vw, 44px) clamp(18px, 2.4vh, 28px);
 }
 
-.layout-stack .cal {
-  grid-area: cal;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  grid-template-areas:
-    'date    clock'
-    'almanac almanac';
-  align-items: end;
-  column-gap: 16px;
-  row-gap: 12px;
+.mat-stack .placard {
+  padding-left: var(--pl-x);
+  padding-right: clamp(0px, 1vw, 12px);
 }
-.layout-stack .cal-date { grid-area: date; display: flex; align-items: flex-end; gap: 13px; min-width: 0; }
-.layout-stack .date-day { font-size: clamp(56px, 8.6vw, 72px); }
-.layout-stack .date-month { font-size: clamp(16px, 2.4vw, 19px); }
-.layout-stack .date-week { font-size: 13px; }
-.layout-stack .cal-clock { grid-area: clock; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
-.layout-stack .clock-time { font-size: clamp(34px, 5.4vw, 45px); }
-.layout-stack .clock-shichen { font-size: 13px; }
+.mat-stack .work-title { font-size: clamp(18px, 2.4vw, 22px); }
+.mat-stack .work-title.is-latin { font-size: clamp(16.5px, 2.1vw, 19.5px); }
 
-.layout-stack .cal-almanac {
-  grid-area: almanac;
-  align-items: center;
-  gap: 11px;
-  padding: 8px 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-}
-.layout-stack .cal-lines {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'lunar note weather';
+.mat-stack .verse {
+  margin-top: 9px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 14px;
+  column-gap: 4px;
+  row-gap: 2px;
 }
-.layout-stack #aLunar { grid-area: lunar; }
-.layout-stack #aNote { grid-area: note; text-align: center; }
-.layout-stack #aWeather { grid-area: weather; text-align: right; }
-
-@media (min-width: 661px) and (max-width: 880px) {
-  .layout-stack .seal {
-    flex-direction: row;
-    width: auto;
-    height: 22px;
-    padding: 0 7px;
-    gap: 2px;
-    font-size: 11.5px;
-    line-height: 1;
-  }
+.mat-stack .verse p {
+  font-size: clamp(13px, 1.8vw, 14.5px);
+  line-height: 1.65;
+  color: var(--sub);
 }
+.mat-stack .verse p:not(:empty)::before { content: '“'; }
+.mat-stack .verse p:not(:empty)::after { content: '”'; }
+.mat-stack .verse cite { font-size: 12px; }
+.mat-stack .verse cite:not(:empty)::before { content: '— '; margin-left: 4px; }
 
-@media (max-width: 660px) {
-  .layout-stack .cal-almanac { padding: 7px 0; }
-  .layout-stack .cal-lines {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'lunar weather'
-      'note  note';
-    column-gap: 10px;
-    row-gap: 1px;
-  }
-  .layout-stack #aNote { text-align: left; }
-}
-
-/* Wide landscape viewports (e.g. iPad landscape 1024x768): collapse header into
-   one sleek editorial band so horizontal paintings get maximum vertical height. */
+/* On wide landscape screens (e.g. iPad landscape 1024x768) in mat-stack,
+   spread placard into two calm columns so the landscape painting gets max height */
 @media (min-width: 881px) {
-  .layout-stack {
-    row-gap: 14px;
+  .mat-stack .gallery-mat {
+    row-gap: 16px;
+    padding: 22px 36px 18px;
   }
-  .layout-stack .cal {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto;
-    grid-template-areas: 'date almanac clock';
+  .mat-stack .placard {
+    padding-left: 0;
+    padding-right: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+    align-items: end;
     column-gap: 24px;
-    row-gap: 0;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--rule);
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
   }
-  .layout-stack .date-day { font-size: 66px; }
-  .layout-stack .clock-time { font-size: 42px; }
-  .layout-stack .cal-almanac {
-    padding: 0 22px;
-    border-top: 0;
-    border-bottom: 0;
-    border-left: 1px solid var(--rule);
-    border-right: 1px solid var(--rule);
+  .mat-stack .verse {
+    margin-top: 0;
+    justify-content: flex-end;
+    text-align: right;
   }
-  .layout-stack .cal-lines {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'lunar weather'
-      'note  note';
-    column-gap: 18px;
-    row-gap: 2px;
-  }
-  .layout-stack #aNote { text-align: left; }
 }
 
-.layout-stack .work {
-  padding: 13px clamp(14px, 2.8vw, 24px) 0 0;
-  border-top: 1px solid var(--rule);
+/* ===================================================================
+   MAT-SIDE — tall hanging scrolls (and portrait/square works on
+   landscape iPad): painting fills the full height on the left of the
+   mat, while the placard & vertical verse sit serenely beside it.
+   =================================================================== */
+
+.mat-side .gallery-mat {
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'plate placard';
+  column-gap: clamp(20px, 3vw, 34px);
+  padding: clamp(20px, 2.8vh, 30px) clamp(22px, 3.2vw, 34px);
 }
-.layout-stack .work-title { font-size: clamp(18px, 2.5vw, 22px); }
-.layout-stack .work-title.is-latin { font-size: clamp(16px, 2.2vw, 19px); }
-.layout-stack .verse {
+
+.mat-side .placard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 6px 0 6px clamp(16px, 2.2vw, 26px);
+  border-left: 1px solid var(--rule);
+}
+
+.mat-side .placard-work { order: 2; }
+.mat-side .work-title { font-size: clamp(18px, 2.3vw, 22px); -webkit-line-clamp: 3; }
+.mat-side .work-title.is-latin { font-size: clamp(16px, 2vw, 19px); }
+
+.mat-side .verse {
+  order: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 13px 0 0 clamp(14px, 2.8vw, 24px);
-  border-top: 1px solid var(--rule);
-  border-left: 1px solid var(--rule);
-}
-.layout-stack .verse p {
-  font-size: clamp(14.5px, 2vw, 16.5px);
-  line-height: 1.75;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   overflow: hidden;
 }
-.layout-stack .verse cite { margin-top: 5px; }
 
-/* ===================================================================
-   SIDE — portrait paintings (hanging scrolls, vertical prints, portraits)
-   and near-square paintings on landscape screens: the painting spans the
-   full height on the left; calendar, vertical verse, and placard compose
-   a tall museum colophon column beside it.
-   =================================================================== */
-
-.layout-side {
-  grid-template-columns: minmax(0, 1fr) var(--side);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'plate cal'
-    'plate verse'
-    'plate work';
-  column-gap: clamp(20px, 3vw, 34px);
-  row-gap: clamp(14px, 2.2vh, 22px);
-}
-
-.layout-side .cal {
-  grid-area: cal;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(12px, 1.8vh, 16px);
-}
-.layout-side .cal-date { display: flex; flex-direction: column; gap: 11px; }
-.layout-side .date-day { font-size: clamp(84px, 11vw, 122px); margin-left: -3px; }
-.layout-side .date-side { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 3px; }
-.layout-side .date-month { font-size: clamp(18px, 2.3vw, 21px); }
-.layout-side .date-en { order: 3; flex-basis: 100%; }
-.layout-side .date-week { font-size: 13.5px; }
-.layout-side .cal-clock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 10px;
-  row-gap: 4px;
-  padding-top: 13px;
-  border-top: 1px solid var(--rule);
-}
-.layout-side .clock-time { font-size: clamp(32px, 3.8vw, 40px); }
-.layout-side .clock-shichen { font-size: 13px; }
-.layout-side .cal-almanac { gap: 11px; }
-.layout-side .cal-lines p { white-space: normal; font-size: 13px; line-height: 1.55; }
-.layout-side .cal-lines b { font-size: 16.5px; }
-
-/* Chinese verses become a vertical colophon (pure block flow in vertical-rl
-   for rock-solid iPadOS 15 Safari support: <p> on right, <cite> to its left) */
-.layout-side .verse.is-vertical {
+.mat-side .verse.is-vertical {
   display: block;
   -webkit-writing-mode: vertical-rl;
   writing-mode: vertical-rl;
-  justify-self: center;
   align-self: center;
+  margin: auto 0;
   max-width: 100%;
-  max-height: min(100%, 270px);
-  padding: 4px 0;
-  overflow: hidden;
+  max-height: min(100%, 360px);
+  flex: 0 1 auto;
 }
-.layout-side .verse.is-vertical p {
-  font-size: clamp(16px, 2vw, 19.5px);
-  line-height: 1.9;
+.mat-side .verse.is-vertical p {
+  font-size: clamp(16.5px, 2.1vw, 20px);
+  line-height: 1.95;
   letter-spacing: 0.16em;
+  color: var(--ink);
 }
-.layout-side .verse.is-vertical cite {
+.mat-side .verse.is-vertical cite {
+  display: block;
   font-size: 12.5px;
   letter-spacing: 0.18em;
   margin-right: 12px;
   padding-top: 2.2em;
 }
-.layout-side .verse.is-vertical cite:not(:empty)::before { content: ''; }
+.mat-side .verse.is-vertical cite:not(:empty)::before { content: ''; }
 
-.layout-side .verse:not(.is-vertical) {
+.mat-side .verse:not(.is-vertical) p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+.mat-side .verse:not(.is-vertical) cite {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+}
+.mat-side .verse:not(.is-vertical) cite:not(:empty)::before { content: '— '; }
+
+/* ---------------------------------------------------------------- bottom almanac footer */
+
+.footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 2px 2px 0;
+  min-width: 0;
+}
+
+.foot-cal {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.date-day {
+  font-family: var(--didone);
+  font-weight: 500;
+  font-size: clamp(42px, 6.2vw, 52px);
+  line-height: 0.78;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+  flex-shrink: 0;
+  transition: color 1.2s ease;
+}
+.date-day.is-red { color: var(--accent); }
+
+.foot-date-lines {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 4px 0;
-  overflow: hidden;
+  gap: 3px;
+  min-width: 0;
 }
-.layout-side .verse:not(.is-vertical) p { font-size: 15.5px; line-height: 1.8; }
-.layout-side .verse:not(.is-vertical) cite { margin-top: 7px; }
+.foot-date-lines p { margin: 0; }
 
-.layout-side .work { padding-top: 13px; border-top: 1px solid var(--rule); }
-.layout-side .work-title { font-size: clamp(18px, 2.3vw, 22px); -webkit-line-clamp: 3; }
-.layout-side .work-title.is-latin { font-size: clamp(16px, 2vw, 19px); }
+.foot-date-top {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
+}
+.date-month {
+  font-weight: 600;
+  font-size: clamp(14.5px, 2vw, 16.5px);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.date-week {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+.date-en {
+  font-family: var(--didone-text);
+  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.foot-lunar {
+  font-size: 12.5px;
+  letter-spacing: 0.07em;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foot-live {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.foot-live-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+/* vermilion solar-term badge */
+.seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  padding-left: 10.5px;
+  line-height: 1;
+  transition: background-color 1.2s ease;
+}
+
+.foot-weather {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+}
+.foot-weather b {
+  font-family: var(--didone);
+  font-weight: 500;
+  font-size: 17px;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.foot-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--rule);
+  flex-shrink: 0;
+}
+
+.clock-time {
+  font-family: var(--didone);
+  font-weight: 500;
+  font-size: clamp(26px, 3.8vw, 33px);
+  line-height: 0.85;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+
+.foot-live-sub {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--sub);
+  white-space: nowrap;
+  max-width: 100%;
+}
+.foot-note {
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.foot-note:empty { display: none; }
+.foot-note:not(:empty)::after {
+  content: '·';
+  margin-left: 10px;
+  color: var(--faint);
+}
+
+.clock-shichen { white-space: nowrap; flex-shrink: 0; }
+.clock-shichen b { font-weight: 600; color: var(--ink-2); margin-right: 5px; }
+
+@media (max-width: 620px) {
+  .date-en { display: none; }
+  .foot-cal { gap: 9px; }
+  .foot-live-top { gap: 7px; }
+  .foot-note { display: none; }
+  .mat-stack .placard { padding-left: 0; }
+}
 
 /* ---------------------------------------------------------------- overlays */
 

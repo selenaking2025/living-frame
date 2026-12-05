@@ -16,49 +16,54 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body data-tone="light">
-  <div class="page layout-stack" id="page">
+  <div class="page mat-stack" id="page">
+    <section class="gallery-mat" id="galleryMat">
+      <main class="plate" id="plate">
+        <canvas id="artCanvas" aria-label="今日画作"></canvas>
+      </main>
 
-    <section class="cal" id="cal">
-      <div class="cal-date">
-        <span class="date-day" id="dDay">4</span>
-        <div class="date-side">
-          <span class="date-month" id="dMonth">十二月</span>
-          <span class="date-en" id="dEn">December 2026</span>
-          <span class="date-week" id="dWeek">星期五</span>
+      <div class="placard" id="placard">
+        <div class="placard-work">
+          <div class="placard-eyebrow">
+            <span class="placard-no" id="capNo">NO. 001 / 365 · 中西合璧</span>
+            <button class="back-today" id="todayChip" type="button" hidden>回到今日</button>
+          </div>
+          <h1 class="work-title" id="capTitle">　</h1>
+          <p class="work-meta" id="capMeta"></p>
         </div>
-      </div>
-      <div class="cal-clock">
-        <span class="clock-time" id="cTime">18:53</span>
-        <span class="clock-shichen"><b id="cShichen">酉正三刻</b><span id="cAlias">日入</span></span>
-      </div>
-      <div class="cal-almanac">
-        <span class="seal" id="seal" aria-hidden="true"><i>小</i><i>雪</i></span>
-        <div class="cal-lines">
-          <p id="aLunar">丙午年　农历十月廿六　残月</p>
-          <p id="aWeather">上海　少云　18°</p>
-          <p class="cal-note" id="aNote"></p>
-        </div>
+        <blockquote class="verse" id="verse">
+          <p id="capVerse"></p>
+          <cite id="capSource"></cite>
+        </blockquote>
       </div>
     </section>
 
-    <main class="plate" id="plate">
-      <canvas id="artCanvas" aria-label="今日画作"></canvas>
-    </main>
+    <footer class="footer-bar" id="footerBar">
+      <div class="foot-cal">
+        <span class="date-day" id="dDay">5</span>
+        <div class="foot-date-lines">
+          <p class="foot-date-top">
+            <span class="date-month" id="dMonth">十二月</span>
+            <span class="date-week" id="dWeek">星期六</span>
+            <span class="date-en" id="dEn">DEC 2026</span>
+          </p>
+          <p class="foot-lunar" id="aLunar">丙午年　农历十月廿七　残月</p>
+        </div>
+      </div>
 
-    <section class="work" id="work">
-      <h1 class="work-title" id="capTitle">　</h1>
-      <p class="work-meta" id="capMeta"></p>
-      <p class="work-credit" id="capCredit"></p>
-      <button class="back-today" id="todayChip" type="button" hidden>
-        <span id="todayChipText">第 47 幅</span>
-        <b>回到今日</b>
-      </button>
-    </section>
-
-    <blockquote class="verse" id="verse">
-      <p id="capVerse"></p>
-      <cite id="capSource"></cite>
-    </blockquote>
+      <div class="foot-live">
+        <div class="foot-live-top">
+          <span class="seal" id="seal">小雪</span>
+          <span class="foot-weather" id="aWeather">上海　少云　<b>22°</b></span>
+          <span class="foot-sep" aria-hidden="true"></span>
+          <span class="clock-time" id="cTime">10:09</span>
+        </div>
+        <div class="foot-live-sub">
+          <span class="foot-note" id="aNote"></span>
+          <span class="clock-shichen"><b id="cShichen">巳正初刻</b><span id="cAlias">隅中</span></span>
+        </div>
+      </div>
+    </footer>
   </div>
 
   <div class="night-veil" id="nightVeil" aria-hidden="true"></div>

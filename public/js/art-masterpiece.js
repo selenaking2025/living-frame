@@ -289,20 +289,20 @@
         const dw = Math.round(iw * s);
         const dh = Math.round(ih * s);
         r = { x: Math.round((w - dw) / 2), y: Math.round((h - dh) / 2), w: dw, h: dh };
-        g.shadowColor = dark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(58, 42, 24, 0.17)';
-        g.shadowBlur = 34;
-        g.shadowOffsetY = 16;
-        g.fillStyle = dark ? '#0d0d0f' : '#d6cdbd';
-        g.fillRect(r.x, r.y, r.w, r.h);
-        g.shadowColor = dark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(58, 42, 24, 0.24)';
-        g.shadowBlur = 3;
-        g.shadowOffsetY = 1;
+        g.shadowColor = dark ? 'rgba(0, 0, 0, 0.56)' : 'rgba(54, 40, 24, 0.19)';
+        g.shadowBlur = 24;
+        g.shadowOffsetY = 10;
+        g.fillStyle = dark ? '#0c0d0f' : '#d8cfc0';
         g.fillRect(r.x, r.y, r.w, r.h);
         g.shadowColor = 'transparent';
         g.drawImage(entry.img, r.x, r.y, r.w, r.h);
-        g.strokeStyle = dark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(40, 30, 20, 0.12)';
+        // Fine gallery frame: crisp warm-umber outer molding + subtle inner keyline
+        g.strokeStyle = dark ? 'rgba(224, 210, 186, 0.24)' : 'rgba(56, 46, 36, 0.72)';
+        g.lineWidth = 2;
+        g.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+        g.strokeStyle = dark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(246, 239, 224, 0.42)';
         g.lineWidth = 1;
-        g.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+        g.strokeRect(r.x + 2.5, r.y + 2.5, r.w - 5, r.h - 5);
       }
       return { canvas: c, rect: r };
     }
@@ -321,6 +321,7 @@
 
       ctx.clearRect(0, 0, w, h);
 
+      let rect = null;
       if (entry.loaded && entry.img.naturalWidth) {
         state = 'loaded';
         if (lastKey !== key) { entry.shownAt = t; lastKey = key; }
@@ -329,6 +330,7 @@
           plateCache = composePlate(entry, w, h, dark, pad, dpr);
           plateCache.key = cacheKey;
         }
+        rect = plateCache.rect;
         const fade = Math.min(1, (t - entry.shownAt) / 0.8);
         ctx.save();
         ctx.globalAlpha = fade * fade * (3 - 2 * fade);
@@ -343,6 +345,7 @@
         if (ph > h - pad * 2) { ph = h - pad * 2; pw = ph * ratio; }
         const x = (w - pw) / 2;
         const y = (h - ph) / 2;
+        rect = { x: x, y: y, w: pw, h: ph };
         const a = entry.failed ? 0.6 : 0.4 + 0.3 * Math.sin(t * 2.2);
         ctx.fillStyle = dark ? 'rgba(255, 255, 255, ' + (0.035 * a) + ')' : 'rgba(60, 45, 30, ' + (0.06 * a) + ')';
         ctx.fillRect(x, y, pw, ph);
@@ -350,7 +353,7 @@
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 0.5, y + 0.5, pw - 1, ph - 1);
       }
-      return info;
+      return Object.assign({ rect: rect }, info);
     }
 
     return {
