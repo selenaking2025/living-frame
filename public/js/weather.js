@@ -163,6 +163,14 @@
     };
   }
 
+  function getCityNow() {
+    const offsetSec = typeof state.data.utcOffsetSeconds === 'number'
+      ? state.data.utcOffsetSeconds
+      : -new Date().getTimezoneOffset() * 60;
+    const s = new Date(Date.now() + offsetSec * 1000);
+    return new Date(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate(), s.getUTCHours(), s.getUTCMinutes(), s.getUTCSeconds());
+  }
+
   function findCurrentHourlyIndex(isoHourKey) {
     const list = state.data.hourly || [];
     for (let i = 0; i < list.length; i++) {
@@ -540,6 +548,7 @@
     PRESET_CITIES,
     DEMO_SCENES,
     getSnapshot,
+    getCityNow,
     getUpcomingHours,
     setCity,
     searchCity,

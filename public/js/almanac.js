@@ -123,6 +123,44 @@
     }
   }
 
+  // Traditional twelve double-hours (时辰) with 初/正 halves and 刻 quarters
+  const SHICHEN = [
+    { name: '子', alias: '夜半' }, { name: '丑', alias: '鸡鸣' }, { name: '寅', alias: '平旦' },
+    { name: '卯', alias: '日出' }, { name: '辰', alias: '食时' }, { name: '巳', alias: '隅中' },
+    { name: '午', alias: '日中' }, { name: '未', alias: '日昳' }, { name: '申', alias: '晡时' },
+    { name: '酉', alias: '日入' }, { name: '戌', alias: '黄昏' }, { name: '亥', alias: '人定' }
+  ];
+  const KE = ['初刻', '一刻', '二刻', '三刻'];
+
+  function getShichen(hourFloat) {
+    const h = ((hourFloat % 24) + 24) % 24;
+    const idx = Math.floor(((h + 1) % 24) / 2);
+    const startHour = (idx * 2 + 23) % 24;
+    const intoHours = ((h - startHour) + 24) % 24;
+    const half = intoHours < 1 ? '初' : '正';
+    const ke = KE[Math.min(3, Math.floor((intoHours % 1) * 4))];
+    return {
+      index: idx,
+      name: SHICHEN[idx].name,
+      alias: SHICHEN[idx].alias,
+      label: SHICHEN[idx].name + half + ke,
+      list: SHICHEN
+    };
+  }
+
+  function getGanzhiYear(date) {
+    try {
+      const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year: 'numeric' }).formatToParts(date);
+      for (let i = 0; i < parts.length; i++) {
+        if (parts[i].type === 'yearName') return parts[i].value;
+      }
+    } catch (e) {}
+    const stems = '甲乙丙丁戊己庚辛壬癸';
+    const branches = '子丑寅卯辰巳午未申酉戌亥';
+    const y = date.getFullYear() - (date.getMonth() < 1 ? 1 : 0);
+    return stems[((y - 4) % 10 + 10) % 10] + branches[((y - 4) % 12 + 12) % 12];
+  }
+
   function getDayOfYear(date) {
     const start = new Date(date.getFullYear(), 0, 0);
     const diff = date - start;
@@ -253,6 +291,8 @@
     getLunarString,
     getDayOfYear,
     getDayPeriod,
+    getShichen,
+    getGanzhiYear,
     getAlmanac
   };
 })();

@@ -4,8 +4,8 @@
   "description": "365 日高清世界名画与实时逐小时气象活体画框",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#EFEAE0",
-  "theme_color": "#14161A",
+  "background_color": "#F1ECE2",
+  "theme_color": "#F1ECE2",
   "orientation": "any",
   "icons": [
     {
