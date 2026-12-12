@@ -31,16 +31,12 @@
   --didone-text: 'LF Didone Text', 'Bodoni 72', 'Didot', serif;
   --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
 
-  --pad-x: 40px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 body[data-tone='light'] {
-  --paper: #F5F1E9;
-  --mat: #ECE7DC;
-  --mat-hi: rgba(255, 253, 248, 0.62);
-  --mat-shadow: inset 0 2px 20px rgba(54, 42, 26, 0.10), inset 0 0 0 1px rgba(54, 42, 26, 0.08);
-  --paper-hi: rgba(255, 253, 248, 0.42);
+  --paper: #f7f4ec;
+  --paper-hi: rgba(255, 254, 250, 0.48);
   --ink: #1F1C18;
   --ink-2: #3D3730;
   --sub: #746B60;
@@ -59,9 +55,6 @@ body[data-tone='light'] {
 
 body[data-tone='dark'] {
   --paper: #111214;
-  --mat: #17191D;
-  --mat-hi: rgba(255, 240, 214, 0.032);
-  --mat-shadow: inset 0 2px 26px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
   --paper-hi: rgba(255, 240, 214, 0.025);
   --ink: #ECE5D8;
   --ink-2: #D2CABB;
@@ -117,51 +110,162 @@ button {
   cursor: pointer;
 }
 
-/* ---------------------------------------------------------------- page */
+/* ---------------------------------------------------------------- home */
 
 .page {
-  --m: clamp(16px, 2.8vw, 24px);
-  --pl-x: 0px;
-  --side: 240px;
+  --margin: clamp(24px, 4.5vw, 96px);
+  --head: clamp(74px, 9.8vh, 104px);
+  --foot: clamp(76px, 9.8vh, 104px);
+  --space: clamp(10px, 1.9vh, 32px);
+  --rail: clamp(255px, 26vw, 445px);
+  --gap: clamp(36px, 6.6vw, 140px);
+  --stage: calc(100vh - var(--head) - var(--foot) - 2 * var(--space));
+  --edge: rgba(94, 77, 56, 0.21);
+  --secondary: #756958;
+  --vermilion: #aa3a27;
   position: relative;
-  height: 100%;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  row-gap: clamp(12px, 1.5vh, 16px);
-  padding:
-    calc(env(safe-area-inset-top, 0px) + clamp(14px, 2vh, 22px))
-    var(--m)
-    calc(env(safe-area-inset-bottom, 0px) + clamp(12px, 1.6vh, 18px));
+  grid-template-rows: var(--head) minmax(0, 1fr) var(--foot);
+  grid-template-columns: minmax(0, 1fr);
+  padding: env(safe-area-inset-top) max(var(--margin), env(safe-area-inset-right))
+    env(safe-area-inset-bottom) max(var(--margin), env(safe-area-inset-left));
+  height: 100%;
+  color: var(--ink);
+  touch-action: manipulation;
   transition: transform 1s ease;
 }
 
-.placard, .plate { transition: opacity 0.38s ease, transform 0.48s var(--ease); }
-.page.is-swapping .placard { opacity: 0; transform: translateY(3px); }
-.page.is-relayout .plate,
-.page.is-relayout .placard { opacity: 0; }
-
-/* ---------------------------------------------------------------- museum mat */
-
-.gallery-mat {
-  position: relative;
-  min-height: 0;
-  min-width: 0;
-  display: grid;
-  border-radius: 3px;
-  background:
-    radial-gradient(125% 85% at 50% 0%, var(--mat-hi), transparent 68%),
-    var(--mat);
-  box-shadow: var(--mat-shadow);
-  overflow: hidden;
-  transition: background-color 1.6s ease, box-shadow 1.2s ease;
+body[data-tone='dark'] .page {
+  --edge: rgba(230, 214, 191, 0.22);
+  --secondary: #b9ad9c;
+  --vermilion: #e18263;
 }
 
-.plate {
-  grid-area: plate;
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23paper)' opacity='.68' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  opacity: .07;
+  z-index: -1;
+}
+
+.page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  min-height: 44px;
+  background: transparent;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s ease;
+}
+.page button:focus-visible { outline: 2px solid var(--vermilion); outline-offset: 3px; }
+.page button:active:not(:disabled) { transform: scale(.96); }
+.page button:disabled { cursor: default; color: var(--secondary); }
+.icon {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- masthead */
+
+.masthead, .gallery-bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.masthead { border-bottom: 1px solid var(--edge); }
+.brand {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: .21em;
+  white-space: nowrap;
+}
+.brand-mark { width: 42px; height: 42px; color: var(--vermilion); }
+.brand small {
+  display: block;
+  font: 500 10px/1 var(--didone-text);
+  text-transform: uppercase;
+  letter-spacing: .39em;
+  margin: 6px 0 0 1px;
+}
+
+.weather, .clock {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+}
+.page .weather { gap: 4px; }
+.weather-now { display: flex; align-items: center; gap: 9px; font-size: 15px; }
+.weather-now .preview { color: var(--vermilion); font-size: 12px; }
+.weather-now .city { max-width: 7em; overflow: hidden; text-overflow: ellipsis; }
+.weather-now b { font: 500 21px/1 var(--didone-text); letter-spacing: .02em; }
+.weather-note, .clock-shichen { font-size: 11.5px; letter-spacing: .06em; color: var(--secondary); }
+.clock {
+  padding: 0 clamp(18px, 2.2vw, 38px);
+  margin: 0 clamp(14px, 1.7vw, 32px) 0 clamp(18px, 2.2vw, 38px);
+}
+.clock::before, .clock::after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 32px;
+  background: var(--edge);
+  top: calc(50% - 16px);
+  left: 0;
+}
+.clock::after { left: auto; right: 0; }
+.clock time { font: 500 30px/1 var(--didone-text); font-variant-numeric: lining-nums tabular-nums; }
+.clock-shichen { margin-top: 4px; }
+.tools { display: flex; align-items: center; gap: clamp(8px, 1.25vw, 22px); }
+.page .view-toggle { width: 44px; border-radius: 50%; }
+.view-toggle .collapse { display: none; }
+.page .curate {
+  min-height: 40px;
+  border-radius: 24px;
+  border: 1px solid var(--edge);
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.curate .icon { width: 18px; height: 18px; }
+
+/* ---------------------------------------------------------------- painting and label */
+
+.gallery {
+  position: relative;
+  display: grid;
   min-height: 0;
   min-width: 0;
-  margin: -16px;
+  width: 100%;
+  margin: var(--space) auto;
+}
+.plate {
+  --frame-pad: 22px;
+  position: relative;
+  grid-area: plate;
+  min-height: 0;
+  min-width: 0;
+  margin: -8px;
+  cursor: pointer;
 }
 .plate canvas {
   position: absolute;
@@ -170,390 +274,495 @@ button {
   height: 100%;
   display: block;
 }
-
-.placard {
-  grid-area: placard;
-  min-width: 0;
-  min-height: 0;
-}
-
-.placard-eyebrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  margin-bottom: 5px;
-}
-.placard-no {
-  font-family: var(--sans);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.11em;
-  color: var(--accent);
+.art-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  letter-spacing: .14em;
+  color: var(--secondary);
   white-space: nowrap;
 }
+.plate[data-state='loading'] .art-status { animation: reveal 1s ease both; }
+@keyframes reveal { 0%, 50% { opacity: 0; } 100% { opacity: 1; } }
 
-.back-today {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: transparent;
-  font-family: var(--sans);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--sub);
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-.back-today:active { transform: scale(0.96); background: var(--ink); color: var(--paper); }
-.back-today[hidden] { display: none; }
-
-.work-title {
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.28;
-  letter-spacing: 0.05em;
-  color: var(--ink);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-.work-title.is-latin { letter-spacing: 0.01em; }
-
-.work-meta {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  line-height: 1.55;
-  letter-spacing: 0.04em;
-  color: var(--sub);
-}
-
-.verse {
-  margin: 0;
-  min-width: 0;
-  min-height: 0;
-}
-.verse p {
-  margin: 0;
-  color: var(--ink-2);
-  letter-spacing: 0.05em;
-}
-.verse cite {
-  font-style: normal;
-  color: var(--sub);
-  letter-spacing: 0.08em;
-}
-
-/* ===================================================================
-   MAT-STACK — museum vertical exhibition mat (painting on top,
-   quiet placard aligned directly underneath inside the recessed mat)
-   =================================================================== */
-
-.mat-stack .gallery-mat {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'plate'
-    'placard';
-  row-gap: clamp(16px, 2.2vh, 24px);
-  padding: clamp(22px, 3.2vh, 36px) clamp(22px, 3.8vw, 44px) clamp(18px, 2.4vh, 28px);
-}
-
-.mat-stack .placard {
-  padding-left: var(--pl-x);
-  padding-right: clamp(0px, 1vw, 12px);
-}
-.mat-stack .work-title { font-size: clamp(18px, 2.4vw, 22px); }
-.mat-stack .work-title.is-latin { font-size: clamp(16.5px, 2.1vw, 19.5px); }
-
-.mat-stack .verse {
-  margin-top: 9px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 4px;
-  row-gap: 2px;
-}
-.mat-stack .verse p {
-  font-size: clamp(13px, 1.8vw, 14.5px);
-  line-height: 1.65;
-  color: var(--sub);
-}
-.mat-stack .verse p:not(:empty)::before { content: '“'; }
-.mat-stack .verse p:not(:empty)::after { content: '”'; }
-.mat-stack .verse cite { font-size: 12px; }
-.mat-stack .verse cite:not(:empty)::before { content: '— '; margin-left: 4px; }
-
-/* On wide landscape screens (e.g. iPad landscape 1024x768) in mat-stack,
-   spread placard into two calm columns so the landscape painting gets max height */
-@media (min-width: 881px) {
-  .mat-stack .gallery-mat {
-    row-gap: 16px;
-    padding: 22px 36px 18px;
-  }
-  .mat-stack .placard {
-    padding-left: 0;
-    padding-right: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
-    align-items: end;
-    column-gap: 24px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule);
-  }
-  .mat-stack .verse {
-    margin-top: 0;
-    justify-content: flex-end;
-    text-align: right;
-  }
-}
-
-/* ===================================================================
-   MAT-SIDE — tall hanging scrolls (and portrait/square works on
-   landscape iPad): painting fills the full height on the left of the
-   mat, while the placard & vertical verse sit serenely beside it.
-   =================================================================== */
-
-.mat-side .gallery-mat {
-  grid-template-columns: minmax(0, 1fr) var(--side);
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: 'plate placard';
-  column-gap: clamp(20px, 3vw, 34px);
-  padding: clamp(20px, 2.8vh, 30px) clamp(22px, 3.2vw, 34px);
-}
-
-.mat-side .placard {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 6px 0 6px clamp(16px, 2.2vw, 26px);
-  border-left: 1px solid var(--rule);
-}
-
-.mat-side .placard-work { order: 2; }
-.mat-side .work-title { font-size: clamp(18px, 2.3vw, 22px); -webkit-line-clamp: 3; }
-.mat-side .work-title.is-latin { font-size: clamp(16px, 2vw, 19px); }
-
-.mat-side .verse {
-  order: 1;
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.mat-side .verse.is-vertical {
-  display: block;
-  -webkit-writing-mode: vertical-rl;
-  writing-mode: vertical-rl;
-  align-self: center;
-  margin: auto 0;
-  max-width: 100%;
-  max-height: min(100%, 360px);
-  flex: 0 1 auto;
-}
-.mat-side .verse.is-vertical p {
-  font-size: clamp(16.5px, 2.1vw, 20px);
-  line-height: 1.95;
-  letter-spacing: 0.16em;
-  color: var(--ink);
-}
-.mat-side .verse.is-vertical cite {
-  display: block;
-  font-size: 12.5px;
-  letter-spacing: 0.18em;
-  margin-right: 12px;
-  padding-top: 2.2em;
-}
-.mat-side .verse.is-vertical cite:not(:empty)::before { content: ''; }
-
-.mat-side .verse:not(.is-vertical) p {
-  font-size: 15px;
-  line-height: 1.8;
-  color: var(--ink-2);
-}
-.mat-side .verse:not(.is-vertical) cite {
-  display: block;
-  margin-top: 7px;
-  font-size: 12px;
-}
-.mat-side .verse:not(.is-vertical) cite:not(:empty)::before { content: '— '; }
-
-/* ---------------------------------------------------------------- bottom almanac footer */
-
-.footer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 2px 2px 0;
-  min-width: 0;
-}
-
-.foot-cal {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-width: 0;
-}
-
+.calendar { grid-area: calendar; white-space: nowrap; }
+.date, .lunar, .moon { display: flex; align-items: center; }
 .date-day {
   font-family: var(--didone);
-  font-weight: 500;
-  font-size: clamp(42px, 6.2vw, 52px);
-  line-height: 0.78;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  font-size: clamp(76px, min(8vw, 12.5vh), 140px);
+  line-height: .84;
+  letter-spacing: -.055em;
+  margin-left: -.035em;
   font-variant-numeric: lining-nums;
-  flex-shrink: 0;
-  transition: color 1.2s ease;
 }
-.date-day.is-red { color: var(--accent); }
-
-.foot-date-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.foot-date-lines p { margin: 0; }
-
-.foot-date-top {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  white-space: nowrap;
-}
-.date-month {
+.date-lines {
+  margin: .25em 0 0 clamp(16px, 1.8vw, 28px);
+  font-size: clamp(16px, 1.4vw, 24px);
+  letter-spacing: .08em;
+  line-height: 1.4;
   font-weight: 600;
-  font-size: clamp(14.5px, 2vw, 16.5px);
-  letter-spacing: 0.08em;
-  color: var(--ink);
 }
-.date-week {
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--ink-2);
-}
+#dWeek { margin-left: .7em; font-size: .84em; font-weight: 400; }
+#dWeek.is-weekend { color: var(--vermilion); }
+.seal.is-today { color: var(--paper); background: var(--vermilion); border-color: var(--vermilion); }
 .date-en {
-  font-family: var(--didone-text);
-  font-weight: 500;
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  display: block;
+  font: 500 .62em/1.3 var(--didone-text);
+  margin-top: .65em;
   text-transform: uppercase;
-  color: var(--faint);
+  letter-spacing: .15em;
+  color: var(--secondary);
 }
-
-.foot-lunar {
-  font-size: 12.5px;
-  letter-spacing: 0.07em;
-  color: var(--sub);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.foot-live {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  min-width: 0;
-  flex-shrink: 0;
-}
-
-.foot-live-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-}
-
-/* vermilion solar-term badge */
 .seal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--paper);
-  font-size: 11.5px;
+  font-size: clamp(15px, 1.25vw, 21px);
   font-weight: 600;
-  letter-spacing: 0.14em;
-  padding-left: 10.5px;
-  line-height: 1;
-  transition: background-color 1.2s ease;
+  -webkit-writing-mode: vertical-rl;
+  writing-mode: vertical-rl;
+  line-height: 1.45;
+  padding: .34em .03em .23em;
+  letter-spacing: .14em;
+  color: var(--vermilion);
+  border: 1.4px solid currentColor;
+  border-radius: 3px 4px 3px 5px;
+  margin: .16em 0 0 auto;
+  transform: rotate(1.5deg);
 }
-
-.foot-weather {
-  font-size: 13px;
-  letter-spacing: 0.06em;
+.lunar {
+  margin-top: clamp(13px, 2.2vh, 26px);
+  color: var(--secondary);
+  font-size: clamp(14px, 1.13vw, 19px);
+  letter-spacing: .08em;
+  gap: 1.2em;
+}
+.moon { gap: .42em; }
+.moon svg { width: .95em; height: .95em; }
+.placard { grid-area: placard; min-width: 0; }
+.work-title, .work-artist, .work-meta, .verse p, .verse {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.work-title {
+  font-size: clamp(27px, min(2.9vw, 5.2vh), 50px);
+  line-height: 1.38;
+  letter-spacing: .08em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.work-title.is-latin {
+  font: 500 clamp(26px, min(2.6vw, 4.4vh), 44px)/1.12 var(--didone-text);
+  letter-spacing: .005em;
+}
+.work-title.is-long { font-size: clamp(19px, 1.8vw, 30px); }
+.work-artist {
+  margin-top: clamp(10px, 1.7vh, 23px);
+  font-size: clamp(16px, 1.37vw, 23px);
   color: var(--ink-2);
+  letter-spacing: .08em;
+  line-height: 1.45;
 }
-.foot-weather b {
-  font-family: var(--didone);
-  font-weight: 500;
-  font-size: 17px;
-  letter-spacing: 0;
-  color: var(--ink);
+.work-title.is-latin + .work-artist { letter-spacing: .02em; }
+.work-meta {
+  margin-top: 8px;
+  font-size: clamp(13px, 1.06vw, 18px);
+  color: var(--secondary);
+  line-height: 1.6;
+  letter-spacing: .035em;
 }
-
-.foot-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--rule);
-  flex-shrink: 0;
-}
-
-.clock-time {
-  font-family: var(--didone);
-  font-weight: 500;
-  font-size: clamp(26px, 3.8vw, 33px);
-  line-height: 0.85;
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--ink);
-}
-
-.foot-live-sub {
+.verse {
+  grid-area: verse;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
   display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 10px;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--sub);
-  white-space: nowrap;
-  max-width: 100%;
+  align-items: center;
+  font-size: clamp(16px, min(1.4vw, 2.5vh), 23px);
 }
-.foot-note {
-  color: var(--sub);
+.verse::before {
+  content: '';
+  position: absolute;
+  inset: 0 -8% 0 -8%;
+  background: url('./hills.svg') no-repeat right bottom / contain;
+  opacity: .77;
+  pointer-events: none;
+}
+[data-tone='dark'] .verse::before { filter: invert(1); opacity: .42; }
+.inscription { position: relative; min-width: 0; }
+.verse p { color: var(--ink-2); line-height: 1.9; letter-spacing: .09em; }
+.verse br { display: none; }
+.verse cite {
+  display: block;
+  color: var(--secondary);
+  font-size: .74em;
+  letter-spacing: .09em;
+  font-style: normal;
+  margin-top: .75em;
+}
+.verse cite:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  width: 1.85em;
+  height: 1px;
+  background: currentColor;
+  margin: 0 .8em .3em 0;
+}
+
+/* Horizontal screens and hanging scrolls */
+.mat-side .gallery {
+  grid-template-areas: 'plate calendar' 'plate placard' 'plate verse';
+  grid-template-columns: minmax(0, 1fr) var(--rail);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: var(--gap);
+  padding-right: 2vw;
+}
+.mat-side:not(.is-immersive) .gallery {
+  max-width: calc(var(--stage) * max(.62, var(--ratio)) + var(--gap) + var(--rail) + 5vw);
+}
+.mat-side .calendar {
+  position: relative;
+  margin-top: clamp(14px, 5.7vh, 80px);
+  padding-bottom: clamp(20px, 4.3vh, 58px);
+  border-bottom: 1px solid var(--edge);
+}
+.mat-side .calendar::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 1px;
+  width: 5px;
+  height: 5px;
+  background: var(--vermilion);
+  transform: rotate(45deg);
+}
+.mat-side .placard { margin-top: clamp(22px, 4.6vh, 68px); }
+.mat-side .verse { padding: 1em 0 2em; }
+.mat-side .verse:not(.is-couplet)::before { opacity: .37; }
+.mat-side .verse:not(.is-couplet) .inscription { max-height: 100%; overflow: auto; }
+.mat-side .verse:not(.is-couplet) p { font-size: .9em; }
+
+@media (min-height: 690px) {
+  .mat-side .is-couplet .inscription {
+    -webkit-writing-mode: vertical-rl;
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    min-height: 0;
+    margin-inline-start: .4em;
+    letter-spacing: .16em;
+  }
+  .mat-side .is-couplet p { line-height: 1.92; letter-spacing: .18em; }
+  .mat-side .is-couplet br { display: block; }
+  .mat-side .is-couplet cite {
+    margin: .25em .8em 0 0;
+    letter-spacing: .2em;
+    font-size: .68em;
+  }
+  .mat-side .is-couplet cite:not(:empty)::before {
+    width: 1px;
+    height: 1.8em;
+    margin: 0 0 .6em;
+  }
+}
+
+/* ---------------------------------------------------------------- gallery navigation */
+.gallery-bar {
+  border-top: 1px solid var(--edge);
+  position: relative;
+  gap: 18px;
+  font-size: clamp(14px, 1.1vw, 17px);
+}
+.collection { font-weight: 600; }
+.collection .caret { width: 14px; height: 14px; color: var(--secondary); }
+.selection {
+  font-size: .86em;
+  letter-spacing: .12em;
+  color: var(--secondary);
+  padding-left: 18px;
+  border-left: 1px solid var(--edge);
+}
+.pager, .quick-actions, .folio { display: flex; align-items: center; }
+.pager {
+  left: 50%;
+  transform: translateX(-50%);
+  position: absolute;
+  gap: clamp(16px, 2vw, 32px);
+}
+.pager button {
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+}
+.folio {
+  gap: 13px;
+  justify-content: center;
+  min-width: 99px;
+  font: 500 23px/1 var(--didone-text);
+  letter-spacing: .05em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+#capTotal { display: flex; align-items: center; font-size: .76em; color: var(--secondary); }
+#capTotal::before {
+  content: '';
+  height: 1.2em;
+  width: 1px;
+  background: var(--secondary);
+  margin-right: 13px;
+  transform: rotate(23deg);
+  opacity: .65;
+}
+.quick-actions { margin-left: auto; gap: clamp(22px, 2.6vw, 40px); }
+.back-today:not(:disabled) { color: var(--vermilion); font-weight: 600; }
+@media (hover: hover) {
+  .page button:hover:not(:disabled) { color: var(--vermilion); }
+  .page .view-toggle:hover, .page .curate:hover { background-color: var(--well); color: var(--ink); }
+  .page .pager button:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+}
+
+/* Tablet portrait and panoramic paintings */
+.mat-stack .gallery {
+  grid-template-areas: 'calendar calendar' 'plate plate' 'placard verse';
+  grid-template-columns: minmax(0, 1fr) minmax(0, .94fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 2vh 4vw;
+}
+.mat-stack .calendar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .8vh 0;
+}
+.mat-stack .date-day { font-size: clamp(60px, 8.8vw, 94px); }
+.mat-stack .date-lines { margin-left: .8em; }
+.mat-stack .seal { margin-left: 1.1em; }
+.mat-stack .lunar { margin: 0; }
+.mat-stack .verse, .mat-wide .verse { justify-content: center; }
+.mat-stack .verse::before, .mat-wide .verse::before { inset: -16px -4% -12px 0; opacity: .54; }
+.mat-stack .work-artist, .mat-wide .work-artist { margin-top: 6px; }
+.mat-stack .work-meta, .mat-wide .work-meta { margin-top: 3px; }
+.mat-stack .placard { padding-block: 8px; }
+.mat-wide .gallery {
+  grid-template-areas: 'plate plate plate' 'calendar placard verse';
+  grid-template-columns: var(--rail) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 2vh 3vw;
+}
+.mat-wide .calendar, .mat-wide .placard { align-self: center; }
+.mat-wide .calendar { padding-right: 2vw; border-right: 1px solid var(--edge); }
+.mat-wide .date-day { font-size: clamp(48px, 5vw, 80px); }
+.mat-wide .date-lines { font-size: clamp(14px, 1.25vw, 18px); margin-left: 1em; }
+.mat-wide .lunar { font-size: clamp(12px, 1vw, 16px); margin-top: 10px; }
+.mat-wide .work-title { font-size: clamp(22px, 2.25vw, 32px); }
+.mat-wide .work-title.is-long { font-size: clamp(17px, 1.6vw, 25px); }
+.mat-wide .work-artist { font-size: clamp(15px, 1.15vw, 20px); }
+.mat-wide .work-meta { font-size: clamp(12px, 1vw, 16px); }
+.mat-wide .verse { font-size: clamp(15px, 1.2vw, 20px); }
+.work-title.is-long, .inscription p, .inscription cite {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-line-clamp: 4;
 }
-.foot-note:empty { display: none; }
-.foot-note:not(:empty)::after {
-  content: '·';
-  margin-left: 10px;
-  color: var(--faint);
+.inscription cite { -webkit-line-clamp: 2; }
+.is-couplet .inscription p, .is-couplet .inscription cite { display: block; overflow: visible; }
+@media (max-width: 960px) {
+  .page { --margin: 3.6vw; --gap: 4vw; }
+  .brand { font-size: 21px; gap: 10px; }
+  .brand small { font-size: 9px; }
+  .brand-mark { width: 38px; height: 38px; }
+  .clock { padding: 0 16px; margin: 0 10px 0 16px; }
+  .clock time { font-size: 26px; }
+  .page .curate { padding: 0 13px; }
+  .selection { display: none; }
+  .gallery-bar .icon { width: 19px; height: 19px; }
+  .collection .caret { width: 13px; height: 13px; }
+  .quick-actions { gap: 16px; }
+  .mat-side .gallery { padding-right: 0; }
+  .mat-side .lunar { letter-spacing: .04em; gap: .85em; }
+}
+@media (max-width: 820px) {
+  .weather-note, .quick-actions span { display: none; }
+  .quick-actions { gap: 4px; }
+  .quick-actions button { width: 44px; }
+  .mat-stack .lunar { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .mat-stack .work-title.is-long, .mat-wide .work-title.is-long { -webkit-line-clamp: 3; }
 }
 
-.clock-shichen { white-space: nowrap; flex-shrink: 0; }
-.clock-shichen b { font-weight: 600; color: var(--ink-2); margin-right: 5px; }
-
-@media (max-width: 620px) {
-  .date-en { display: none; }
-  .foot-cal { gap: 9px; }
-  .foot-live-top { gap: 7px; }
-  .foot-note { display: none; }
-  .mat-stack .placard { padding-left: 0; }
+@media (max-height: 720px) {
+  .page { --head: 65px; --foot: 65px; --space: 10px; }
+  .date-day { font-size: 68px; }
+  .date-lines { font-size: 16px; }
+  .seal { font-size: 15px; }
+  .lunar { font-size: 13px; margin-top: 12px; }
+  .mat-side .calendar { margin-top: 3vh; padding-bottom: 3vh; }
+  .mat-side .placard { margin-top: 3vh; }
+  .mat-side .verse { padding: .9em 0; }
+  .mat-side .verse::before { opacity: .44; }
+  .work-artist { font-size: 16px; margin-top: 7px; }
+  .work-meta { font-size: 13px; margin-top: 4px; }
+  .work-title.is-long { font-size: 19px; -webkit-line-clamp: 3; }
+  .verse { font-size: 16px; }
+  .verse p { line-height: 1.65; }
+  .verse cite { margin-top: .45em; }
+  .plate { --frame-pad: 16px; margin: -5px; }
 }
+
+/* Narrow screens */
+@media (max-width: 699px), (max-height: 500px) {
+  .page { --margin: clamp(16px, 4.7vw, 28px); --head: 64px; --foot: 66px; --space: 12px; }
+  .brand { font-size: 18px; gap: 8px; letter-spacing: .15em; }
+  .brand-mark { width: 33px; height: 33px; }
+  .brand small { font-size: 7.5px; margin-top: 4px; letter-spacing: .33em; }
+  .weather-now { font-size: 13px; gap: 5px; }
+  .weather-now b { font-size: 18px; }
+  .weather-now svg { width: 21px; height: 21px; }
+  .weather-note, .clock-shichen, .curate span, .quick-actions span, .selection { display: none; }
+  .clock { padding: 0 12px; margin: 0 8px 0 12px; }
+  .clock time { font-size: 22px; }
+  .clock::before, .clock::after { height: 20px; top: calc(50% - 10px); }
+  .tools, .quick-actions { gap: 0; }
+  .page .view-toggle, .page .curate, .quick-actions button { padding: 0; width: 40px; border: 0; }
+  .tools { margin-right: -10px; }
+  .view-toggle .icon { width: 18px; height: 18px; }
+  .curate .icon { width: 21px; height: 21px; }
+  .date-lines, .mat-stack .date-lines { font-size: 14px; margin: 0 0 0 12px; }
+  .mat-stack .date-day { font-size: 50px; }
+  .date-en { font-size: 9px; margin-top: .4em; }
+  .mat-stack .seal { font-size: 12px; margin-left: 12px; }
+  .mat-stack .lunar { font-size: 12px; gap: 4px; letter-spacing: .01em; }
+  .mat-stack .gallery {
+    grid-template-areas: 'calendar' 'plate' 'placard' 'verse';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    row-gap: clamp(10px, 1.85vh, 20px);
+  }
+  .mat-stack .calendar { padding-block: 1.1vh 0; }
+  .plate { --frame-pad: 14px; margin: -6px; }
+  .mat-stack .placard { padding: 0; }
+  .mat-stack .work-title { font-size: clamp(23px, 3.2vh, 30px); }
+  .mat-stack .work-title.is-long { font-size: 19px; }
+  .mat-stack .work-artist { font-size: 15px; }
+  .mat-stack .work-meta { font-size: 13px; }
+  .mat-stack .verse {
+    min-height: clamp(76px, 12vh, 135px);
+    justify-content: flex-start;
+    font-size: 16px;
+    border-top: 1px solid var(--edge);
+    padding-top: 1vh;
+  }
+  .mat-stack .verse::before { inset: 6px -4% -5px 22%; }
+  .mat-stack .verse:not(.is-couplet) p { font-size: 14px; -webkit-line-clamp: 3; line-height: 1.7; }
+  .mat-stack .verse cite { font-size: 12px; margin-top: 6px; }
+  .pager { gap: 12px; }
+  .pager button { min-height: 38px; width: 38px; height: 38px; }
+  .folio { min-width: 69px; font-size: 18px; gap: 8px; }
+  #capTotal::before { margin-right: 8px; }
+  .page .collection { gap: 5px; font-size: 13px; }
+  .quick-actions { margin-right: -10px; }
+}
+@media (max-width: 520px) {
+  .weather-now .condition, .collection .caret, .clock::after { display: none; }
+  .weather-now .city { max-width: 3em; }
+  .weather-now .preview + svg + .city { display: none; }
+  .clock { padding: 0 0 0 10px; margin: 0 4px 0 10px; }
+}
+@media (max-width: 445px) {
+  .page { --margin: 4.5vw; }
+  .weather-now .city { max-width: 2.2em; }
+  .page .collection { font-size: 12px; }
+  .brand { font-size: 16px; gap: 6px; }
+  .brand small { font-size: 6.7px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .clock time { font-size: 20px; }
+  .page .view-toggle, .page .curate { width: 36px; }
+}
+@media (max-width: 388px) {
+  .weather-now .city, .collection span { display: none; }
+  .page .collection { width: 44px; margin-left: -10px; }
+  .mat-stack .date-day { font-size: 44px; }
+  .mat-stack .date-lines { margin-left: 9px; font-size: 13px; }
+  .mat-stack .seal { margin-left: 8px; }
+  .mat-stack .lunar { font-size: 11px; }
+  .pager { gap: 7px; }
+  .pager button { min-height: 35px; width: 35px; height: 35px; }
+  .quick-actions button { width: 37px; }
+}
+@media (max-width: 360px), (max-height: 640px) {
+  .page { --head: 56px; --foot: 55px; --space: 8px; }
+  .mat-stack .calendar { padding-top: 2px; }
+  .mat-stack .verse { min-height: 68px; font-size: 14px; }
+  .mat-stack .work-title { font-size: 21px; }
+  .mat-stack .work-title.is-long { font-size: 17px; -webkit-line-clamp: 2; }
+  .mat-stack .work-artist { font-size: 14px; margin-top: 2px; }
+  .mat-stack .work-meta { font-size: 12px; margin-top: 2px; }
+  .mat-stack .verse:not(.is-couplet) p { -webkit-line-clamp: 2; }
+  .mat-stack .verse cite { margin: 2px 0 4px; }
+}
+@media (max-width: 360px) {
+  .brand-mark, .weather-now .preview + svg, .date-en { display: none; }
+  .mat-stack .date-lines { font-size: 12px; margin-left: 6px; }
+  #dWeek { margin-left: 4px; }
+  .mat-stack .lunar { font-size: 10.5px; }
+}
+
+/* Spread the spare height around the print on tall phones. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .mat-stack:not(.is-immersive) .gallery {
+    --print-height: calc((100vw - 2 * var(--margin) - 16px) / var(--ratio) + 16px);
+    grid-template-rows: auto minmax(0, var(--print-height)) auto auto;
+    align-content: space-around;
+  }
+}
+@media (min-height: 700px) {
+  .gallery .work-title.is-extended {
+    font-size: clamp(16px, 1.38vw, 23px);
+    -webkit-line-clamp: 5;
+    line-height: 1.2;
+  }
+}
+
+/* Phones held horizontally */
+@media (max-height: 500px) and (orientation: landscape) {
+  .page { --head: 48px; --foot: 48px; --space: 6px; --rail: clamp(206px, 34vw, 300px); }
+  .mat-side .calendar { margin-top: 1vh; padding-bottom: 2vh; }
+  .mat-side .placard { margin-top: 2vh; }
+  .mat-side .verse { padding: 5px 0 0; font-size: 14px; }
+  .mat-side .verse p { -webkit-line-clamp: 2; line-height: 1.5; }
+  .mat-side .verse cite { margin-top: 3px; font-size: 11px; }
+  .date-day { font-size: 43px; }
+  .lunar { margin-top: 6px; font-size: 11px; letter-spacing: .02em; }
+  .seal { font-size: 12px; }
+  .work-title, .work-title.is-latin { font-size: 20px; line-height: 1.22; }
+  .work-title.is-long { font-size: 16px; -webkit-line-clamp: 2; }
+  .work-artist { margin-top: 3px; font-size: 13px; }
+  .work-meta { margin-top: 1px; font-size: 11px; }
+  .plate { --frame-pad: 12px; }
+}
+@media (max-height: 350px) and (orientation: landscape) {
+  .lunar { display: none; }
+  .work-title.is-latin { font-size: 16px; }
+  .mat-side .verse p { -webkit-line-clamp: 1; }
+}
+
+/* Focus mode keeps the full image ratio and the navigation gestures. */
+.page.is-focused { display: block; padding: 0; }
+.is-focused .masthead { border: 0; }
+.is-focused .masthead > :not(.tools), .is-focused .curate, .is-focused .gallery-bar,
+.is-focused .calendar, .is-focused .placard, .is-focused .verse, .is-focused .expand { display: none; }
+.is-focused .view-toggle .collapse { display: block; }
+.page.is-focused .gallery { display: block; max-width: none; padding: 0; margin: 0; height: 100%; }
+.is-focused .plate { --frame-pad: 0px; margin: 0; width: 100%; height: 100%; }
+.is-focused .view-toggle {
+  background: var(--paper);
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  right: calc(env(safe-area-inset-right) + 14px);
+  width: 44px;
+  opacity: .7;
+  z-index: 1;
+}
+.is-focused .view-toggle:hover, .is-focused .view-toggle:focus-visible { opacity: 1; }
 
 /* ---------------------------------------------------------------- overlays */
 
@@ -617,7 +826,6 @@ button {
   flex-direction: column;
   background: var(--sheet);
   border-radius: 20px 20px 0 0;
-  box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.22);
   transform: translate(-50%, 104%);
   transition: transform 0.45s var(--ease), background-color 1.2s ease;
   -webkit-user-select: none;
@@ -625,6 +833,7 @@ button {
 }
 
 .sheet.is-open {
+  box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.22);
   transform: translate(-50%, 0);
 }
 

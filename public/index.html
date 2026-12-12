@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="浮生画匣">
-  <meta name="theme-color" content="#F1ECE2">
+  <meta name="theme-color" content="#F7F4EC">
   <title>浮生画匣 · 日历</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -17,51 +17,111 @@
 </head>
 <body data-tone="light">
   <div class="page mat-stack" id="page">
-    <section class="gallery-mat" id="galleryMat">
-      <main class="plate" id="plate">
-        <canvas id="artCanvas" aria-label="今日画作"></canvas>
-      </main>
+    <header class="masthead">
+      <div class="brand">
+        <svg class="brand-mark" aria-hidden="true" viewBox="0 0 44 44">
+          <path fill="currentColor" d="M4 1.7 20 1l13 .4 7-.1q2.5.6 2.4 3.3l.5 19-.6 16.4q-.2 2-3.3 2.4l-18 .4L4 42.2Q1 42 1.5 39L1 23l.6-18q.1-3.2 2.4-3.3Z"/>
+          <g fill="var(--paper)">
+            <circle cx="29.8" cy="12.7" r="4.3"/>
+            <path d="m5 29 6-8 1.8-.3 4.8-9.4L22 21l2 .8 2.1 4.4 5.5-6.4L39 30l-7.3-6.7-5.8 7.4-4-6.5-1.7-1.3-2.8-6.2-3.6 6.4-2.3.4zm.5 5.8 6.1-6.3 2.6-.5 2.8-3.7 4.2 5.3 4.3 5.2-8.5-7.1-2.6 2.5-2.1.2zm22.8 1.1 4.4-6.4 5.3 5-5.3-2.3z"/>
+          </g>
+        </svg>
+        <div>浮生画匣<small lang="en">Living Frame</small></div>
+      </div>
+      <button type="button" class="weather" data-open="sky" aria-controls="sheet" title="查看天气">
+        <span class="weather-now" id="aWeather"></span>
+        <span class="weather-note" id="aNote"></span>
+      </button>
+      <div class="clock">
+        <time id="cTime"></time>
+        <span class="clock-shichen"><span id="cShichen"></span> · <span id="cAlias"></span></span>
+      </div>
+      <div class="tools">
+        <button type="button" class="view-toggle" id="viewToggle" title="专注赏画" aria-label="专注赏画" aria-pressed="false">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path class="expand" d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5m-6 0H4a1 1 0 0 1-1-1v-5"/>
+            <path class="collapse" d="M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6"/>
+          </svg>
+        </button>
+        <button type="button" class="curate" id="curate" aria-label="策展台" aria-controls="sheet">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+          </svg>
+          <span>策展台</span>
+        </button>
+      </div>
+    </header>
 
-      <div class="placard" id="placard">
-        <div class="placard-work">
-          <div class="placard-eyebrow">
-            <span class="placard-no" id="capNo">NO. 001 / 365 · 中西合璧</span>
-            <button class="back-today" id="todayChip" type="button" hidden>回到今日</button>
+    <main class="gallery" id="galleryMat">
+      <section class="calendar" aria-label="今日历书">
+        <div class="date">
+          <span class="date-day" id="dDay"></span>
+          <div class="date-lines">
+            <div><span id="dMonth"></span><span id="dWeek"></span></div>
+            <span class="date-en" id="dEn" lang="en"></span>
           </div>
-          <h1 class="work-title" id="capTitle">　</h1>
-          <p class="work-meta" id="capMeta"></p>
+          <span class="seal" id="seal"></span>
         </div>
-        <blockquote class="verse" id="verse">
+        <div class="lunar">
+          <span id="aLunar"></span>
+          <span class="moon">
+            <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+              <circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor"/>
+              <path id="moonPhase" fill="currentColor"/>
+            </svg>
+            <span id="aMoon"></span>
+          </span>
+        </div>
+      </section>
+
+      <div class="plate" id="plate">
+        <canvas id="artCanvas" role="img" aria-labelledby="capTitle capArtist capMeta"></canvas>
+        <span class="art-status" id="artStatus" role="status"></span>
+      </div>
+
+      <div class="placard" id="placard" aria-live="polite" aria-atomic="true">
+        <h1 class="work-title" id="capTitle"></h1>
+        <p class="work-artist" id="capArtist"></p>
+        <p class="work-meta" id="capMeta"></p>
+      </div>
+      <blockquote class="verse" id="verse">
+        <div class="inscription">
           <p id="capVerse"></p>
           <cite id="capSource"></cite>
-        </blockquote>
-      </div>
-    </section>
+        </div>
+      </blockquote>
+    </main>
 
-    <footer class="footer-bar" id="footerBar">
-      <div class="foot-cal">
-        <span class="date-day" id="dDay">5</span>
-        <div class="foot-date-lines">
-          <p class="foot-date-top">
-            <span class="date-month" id="dMonth">十二月</span>
-            <span class="date-week" id="dWeek">星期六</span>
-            <span class="date-en" id="dEn">DEC 2026</span>
-          </p>
-          <p class="foot-lunar" id="aLunar">丙午年　农历十月廿七　残月</p>
-        </div>
-      </div>
-
-      <div class="foot-live">
-        <div class="foot-live-top">
-          <span class="seal" id="seal">小雪</span>
-          <span class="foot-weather" id="aWeather">上海　少云　<b>22°</b></span>
-          <span class="foot-sep" aria-hidden="true"></span>
-          <span class="clock-time" id="cTime">10:09</span>
-        </div>
-        <div class="foot-live-sub">
-          <span class="foot-note" id="aNote"></span>
-          <span class="clock-shichen"><b id="cShichen">巳正初刻</b><span id="cAlias">隅中</span></span>
-        </div>
+    <footer class="gallery-bar">
+      <button type="button" class="collection" data-open="art" aria-controls="sheet" title="切换馆藏">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span id="hallName"></span>
+        <svg class="icon caret" aria-hidden="true" viewBox="0 0 16 16"><path d="m3 10 5-5 5 5"/></svg>
+      </button>
+      <span class="selection" id="selection"></span>
+      <nav class="pager" aria-label="翻阅画作">
+        <button type="button" id="pagePrev" aria-label="上一幅" title="上一幅 (←)">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </button>
+        <div class="folio"><span id="capNo"></span><span id="capTotal"></span></div>
+        <button type="button" id="pageNext" aria-label="下一幅" title="下一幅 (→)">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </nav>
+      <div class="quick-actions">
+        <button type="button" id="pageRandom" aria-label="随机一幅" title="随机一幅">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2.5c6 0 6 12 12 12H21M3 18h2.5c1.9 0 3.4-1.6 4.6-3.4m3.8-5.2C15.2 7.6 16.3 6 18 6h3m-3-3 3 3-3 3m0 6 3 3-3 3"/></svg>
+          <span>随机一幅</span>
+        </button>
+        <button type="button" class="back-today" id="todayChip" aria-label="回到今日" title="回到今日 (0)">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3.5 10h17M10 15.5h4"/>
+          </svg>
+          <span>回到今日</span>
+        </button>
       </div>
     </footer>
   </div>
@@ -70,7 +130,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <div class="sheet-scrim" id="sheetScrim"></div>
-  <aside class="sheet" id="sheet" aria-label="设置" aria-hidden="true">
+  <aside class="sheet" id="sheet" aria-label="设置" aria-hidden="true" inert>
     <div class="sheet-grip"></div>
     <nav class="sheet-tabs" id="sheetTabs" role="tablist">
       <button class="sheet-tab is-active" data-tab="art" type="button" role="tab">画作</button>

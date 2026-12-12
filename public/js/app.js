@@ -1,7 +1,6 @@
 (function () {
   const LF = window.LF;
   const PREFS_KEY = 'lf_prefs_v4';
-  const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const prefs = (function () {
     let saved = {};
@@ -27,7 +26,7 @@
   const toastEl = $('toast');
 
   const MONTH_CN = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
-  const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTH_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
   const HALL_NAME = { mix: '中西合璧', cn: '中国历代', west: '西方馆藏' };
 
@@ -82,16 +81,15 @@
     if (document.body.getAttribute('data-tone') !== live.tone) {
       document.body.setAttribute('data-tone', live.tone);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', live.tone === 'dark' ? '#111214' : '#F5F1E9');
+      if (meta) meta.setAttribute('content', live.tone === 'dark' ? '#111214' : '#F7F4EC');
     }
 
     const dow = now.getDay();
-    const red = dow === 0 || dow === 6 || alm.solarTerm.dayInto === 1;
     setText('dDay', String(now.getDate()));
-    $('dDay').classList.toggle('is-red', red);
     setText('dMonth', MONTH_CN[now.getMonth()]);
     setText('dEn', MONTH_EN[now.getMonth()] + ' ' + now.getFullYear());
     setText('dWeek', WEEK[dow]);
+    $('dWeek').classList.toggle('is-weekend', dow === 0 || dow === 6);
 
     const sc = LF.almanac.getShichen(live.hour);
     setText('cTime', clockText(live.hour));
@@ -100,130 +98,83 @@
 
     const termName = alm.solarTerm.name;
     setText('seal', termName);
-    const lunarParts = [LF.almanac.getGanzhiYear(now) + '年', '农历' + alm.lunar];
-    if (alm.solarTerm.dayInto === 1) lunarParts.push('今日' + termName);
-    lunarParts.push(alm.moon.name);
-    setText('aLunar', lunarParts.join('　'));
+    $('seal').classList.toggle('is-today', alm.solarTerm.dayInto === 1);
+    setText('aLunar', LF.almanac.getGanzhiYear(now) + '年　农历' + alm.lunar);
+    setText('aMoon', alm.moon.name);
+    // Join the outer semicircle to an elliptical arc for the lunar terminator.
+    const waxing = alm.moon.phase < 0.5 ? 1 : 0;
+    const radius = (7.5 * Math.abs(1 - alm.moon.illumination / 50)).toFixed(2);
+    const sweep = alm.moon.illumination > 50 ? waxing : 1 - waxing;
+    const phasePath = 'M9 1.5a7.5 7.5 0 0 ' + waxing + ' 0 15A' + radius + ' 7.5 0 0 ' + sweep + ' 9 1.5';
+    if ($('moonPhase').getAttribute('d') !== phasePath) $('moonPhase').setAttribute('d', phasePath);
     setText('aNote', forecastNote(w));
 
-    const preview = w.isDemo ? '<span style="color:var(--accent)">预演 · </span>' : '';
-    setText('aWeather', preview + esc(w.cityName) + ' · ' + esc(w.conditionCn) + ' <b>' + w.tempC + '°</b>', true);
+    const preview = w.isDemo ? '<span class="preview">预演</span>' : '';
+    setText('aWeather', preview + weatherIcon(w.condition, w.hour < 6.5 || w.hour >= 18) +
+      '<span class="city">' + esc(w.cityName) + '</span><span class="condition">' +
+      esc(w.conditionCn) + '</span><b>' + w.tempC + '°</b>', true);
 
     const realHour = now.getHours() + now.getMinutes() / 60;
     $('nightVeil').style.opacity = prefs.nightDim && !w.isDemo && (realHour >= 23 || realHour < 6.25) ? '0.38' : '0';
   }
 
   // ------------------------------------------------------------ caption & layout
-  let captionKey = '';
-  let swapTimer = null;
+  // The calendar shares the artwork's height on landscape displays. Wide
+  // panoramas get the whole row, even on a horizontal iPad.
   let currentLayout = '';
-  let lastPieceKey = '';
+  let currentPiece = null;
+  let captionKey = '';
 
-  // Inside the museum mat: ultra-tall scrolls (and portrait/square works on
-  // landscape screens) sit full-height on the left with a vertical placard beside
-  // them; standard & landscape works sit large on top with the placard below.
-  function chooseLayout(piece) {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const ratio = piece && piece.w && piece.h ? piece.w / piece.h : 1;
-
-    if (W < 540) {
-      return { layout: 'stack', side: 200 };
+  function applyLayout() {
+    const ratio = currentPiece.w / currentPiece.h || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const side = (w >= 700 && (w > h || ratio < 0.62)) || (w > h && h <= 500);
+    const panorama = side && h > 500 && ratio > Math.max(1.5, w / h * 1.12);
+    const layout = panorama ? 'wide' : side ? 'side' : 'stack';
+    if (layout !== currentLayout) {
+      page.classList.remove('mat-stack', 'mat-side', 'mat-wide');
+      page.classList.add('mat-' + layout);
+      currentLayout = layout;
     }
-    if (W > H) {
-      const side = Math.round(Math.min(280, Math.max(228, W * 0.255)));
-      return { layout: ratio < 1.04 ? 'side' : 'stack', side: side };
-    }
-    const side = Math.round(Math.min(238, Math.max(200, W * 0.295)));
-    return { layout: ratio < 0.62 ? 'side' : 'stack', side: side };
+    page.style.setProperty('--ratio', ratio);
+    page.classList.toggle('is-immersive', art.getFit() === 'immersive');
   }
 
-  let currentVerseText = '';
-  function formatVerticalVerse(text) {
-    return esc(text).replace(/([，；。！？])(?=[^\s”’」』])/g, '$1<br>');
-  }
-
-  function updateVerseDirection(text) {
-    if (text != null) currentVerseText = text;
-    const isVert = currentLayout === 'side' && /[\u4e00-\u9fff]/.test(currentVerseText || '');
-    $('verse').classList.toggle('is-vertical', isVert);
-    if (isVert) $('capVerse').innerHTML = formatVerticalVerse(currentVerseText);
-    else $('capVerse').textContent = currentVerseText;
-  }
-
-  function applyLayout(piece) {
-    const pick = chooseLayout(piece);
-    page.style.setProperty('--side', pick.side + 'px');
-    let changed = false;
-    if (pick.layout !== currentLayout) {
-      page.classList.remove('mat-stack', 'mat-side');
-      page.classList.add('mat-' + pick.layout);
-      currentLayout = pick.layout;
-      changed = true;
-    }
-    updateVerseDirection();
-    return changed;
-  }
-
-  function captionContent() {
+  function renderCaption() {
     const info = art.getSlotInfo(live.almanac, live.weather);
     const p = info.piece;
     const quote = art.resolveQuote(p, live.almanac, live.weather);
+    const key = [info.hall, info.slotNumber, info.totalCount, p.cat, p.id, art.getFit(),
+      info.matchedMood, art.getDayOffset(), quote.text, quote.source].join('|');
+    if (key === captionKey) return;
+    captionKey = key;
+    currentPiece = p;
+    applyLayout();
+
     const isCn = p.cat === 'cn';
-
-    const title = isCn ? p.tc : (p.tc || p.t);
-    const dim = p.d ? p.d.replace(/\s+/g, '\u00A0') : '';
-    const metaParts = isCn
-      ? [p.dy + ' · ' + p.ac, p.med, dim]
-      : [(p.ac ? p.ac + ' ' : '') + p.a, p.y, dim];
-    const no = String(info.slotNumber).padStart(3, '0') + ' / ' + info.totalCount;
-    const eyebrowParts = ['NO. ' + no, HALL_NAME[info.hall]];
-    if (info.matchedMood) eyebrowParts.push('随天气');
-    else eyebrowParts.push('每日馆藏');
-    if (art.getState() === 'failed') eyebrowParts.push('图像暂不可用');
-
-    return {
-      key: info.hall + p.id + quote.text + art.getState() + art.getDayOffset(),
-      piece: p,
-      title: title || '',
-      latin: !/[\u4e00-\u9fff]/.test(title || ''),
-      metaText: metaParts.filter(Boolean).join(' · '),
-      eyebrow: eyebrowParts.join(' · '),
-      verse: quote.text || '',
-      source: quote.source || ''
-    };
-  }
-
-  function renderCaption(force) {
-    const c = captionContent();
-    $('todayChip').hidden = art.getDayOffset() === 0;
-    if (!force && c.key === captionKey) return;
-    const first = !captionKey;
-    const pk = c.piece.cat + '-' + c.piece.id;
-    const pieceChanged = pk !== lastPieceKey;
-    lastPieceKey = pk;
-    captionKey = c.key;
-
-    const apply = function () {
-      if (pieceChanged) {
-        applyLayout(c.piece);
-        resizeCanvas();
-      }
-      $('capNo').textContent = c.eyebrow;
-      $('capTitle').textContent = c.title;
-      $('capTitle').classList.toggle('is-latin', c.latin);
-      $('capMeta').textContent = c.metaText;
-      $('capSource').textContent = c.source;
-      updateVerseDirection(c.verse);
-      page.classList.remove('is-swapping', 'is-relayout');
-    };
-
-    clearTimeout(swapTimer);
-    if (first) { apply(); return; }
-    const willRelayout = pieceChanged && chooseLayout(c.piece).layout !== currentLayout;
-    page.classList.add('is-swapping');
-    if (willRelayout) page.classList.add('is-relayout');
-    swapTimer = setTimeout(apply, willRelayout ? 360 : 260);
+    const title = p.tc || p.t;
+    const artist = isCn ? [p.dy, p.ac] : [p.ac, p.a];
+    const details = [isCn ? p.med : p.y, p.d && p.d.replace(/\s+/g, '\u00A0')];
+    setText('hallName', HALL_NAME[info.hall]);
+    setText('selection', info.matchedMood ? '随天气换画' : '每日一画');
+    setText('capNo', String(info.slotNumber || 1).padStart(3, '0'));
+    setText('capTotal', String(info.totalCount));
+    setText('capTitle', title);
+    $('capTitle').classList.toggle('is-latin', !/[\u4e00-\u9fff]/.test(title));
+    $('capTitle').classList.toggle('is-long', title.length > 36);
+    $('capTitle').classList.toggle('is-extended', title.length > 80);
+    $('capTitle').title = title;
+    setText('capArtist', artist.filter(Boolean).join(' · '));
+    setText('capMeta', details.filter(Boolean).join('　·　'));
+    setText('capSource', quote.source || '');
+    // Only balanced Chinese couplets are suited to a pair of upright lines.
+    const couplet = /^[\u4e00-\u9fff]{4,7}，[\u4e00-\u9fff]{4,7}。?$/.test(quote.text) && (quote.source || '').length < 9;
+    $('verse').classList.toggle('is-couplet', couplet);
+    const verse = esc(quote.text);
+    setText('capVerse', couplet ? verse.replace('，', '，<br>') : verse, true);
+    $('todayChip').disabled = art.getDayOffset() === 0;
+    resizeCanvas();
   }
 
   function forecastNote(w) {
@@ -238,8 +189,10 @@
 
   // ------------------------------------------------------------ canvas
   let dpr = 1;
+  let framePad = 0;
   function resizeCanvas() {
     const r = plate.getBoundingClientRect();
+    framePad = parseFloat(getComputedStyle(plate).getPropertyValue('--frame-pad')) || 0;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = Math.max(50, Math.round(r.width * dpr));
     const ch = Math.max(50, Math.round(r.height * dpr));
@@ -250,7 +203,6 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  let lastPlX = -1;
   let lastFrame = 0;
   let t0 = 0;
   function frame(ts) {
@@ -261,23 +213,17 @@
     const w = canvas.width / dpr;
     const h = canvas.height / dpr;
     if (!live.weather || w < 10 || h < 10) return;
-    const res = art.render(ctx, w, h, (ts - t0) / 1000, {
+    art.render(ctx, w, h, (ts - t0) / 1000, {
       weather: live.weather,
       almanac: live.almanac,
       tone: live.tone,
-      pad: 16,
+      pad: framePad,
       dpr: dpr
     });
-    // Optical museum alignment: align placard left edge to painting frame left edge in mat-stack
-    if (res && res.rect) {
-      const innerW = w - 32;
-      const rawX = Math.max(0, Math.round(res.rect.x - 16));
-      const maxX = Math.max(0, Math.round(innerW - 360));
-      const targetX = currentLayout === 'stack' && window.innerWidth <= 880 ? Math.min(rawX, maxX) : 0;
-      if (targetX !== lastPlX) {
-        lastPlX = targetX;
-        page.style.setProperty('--pl-x', targetX + 'px');
-      }
+    const state = art.getState();
+    if (plate.dataset.state !== state) {
+      plate.dataset.state = state;
+      setText('artStatus', state === 'failed' ? '画作暂时无法加载' : state === 'loading' ? '正在加载画作…' : '');
     }
   }
 
@@ -296,16 +242,35 @@
   // ------------------------------------------------------------ sheet
   let activeTab = 'art';
 
-  function openSheet() {
+  function toggleView() {
+    const focused = page.classList.toggle('is-focused');
+    const label = focused ? '退出专注赏画' : '专注赏画';
+    $('viewToggle').setAttribute('aria-pressed', String(focused));
+    $('viewToggle').setAttribute('aria-label', label);
+    $('viewToggle').title = label;
+    resizeCanvas();
+  }
+
+  let opener;
+  function openSheet(tab) {
+    if (tab) activeTab = tab;
+    opener = document.activeElement;
     renderSheet();
     sheet.classList.add('is-open');
     scrim.classList.add('is-open');
+    sheet.removeAttribute('inert');
     sheet.setAttribute('aria-hidden', 'false');
+    sheet.querySelector('.sheet-tab.is-active').focus({ preventScroll: true });
+    page.setAttribute('inert', '');
   }
   function closeSheet() {
     sheet.classList.remove('is-open');
     scrim.classList.remove('is-open');
+    page.removeAttribute('inert');
+    if (opener && opener !== document.body) opener.focus({ preventScroll: true });
+    else if (sheet.contains(document.activeElement)) document.activeElement.blur();
     sheet.setAttribute('aria-hidden', 'true');
+    sheet.setAttribute('inert', '');
   }
 
   function seg(container, options, current, onPick) {
@@ -489,9 +454,17 @@
   $('btnPrev').addEventListener('click', prev);
   $('btnNext').addEventListener('click', next);
   $('btnToday').addEventListener('click', today);
-  $('btnRandom').addEventListener('click', function () { go(function () { art.randomDay(); }, '随机翻到一幅'); });
-  $('todayChip').addEventListener('click', function (e) { e.stopPropagation(); today(); });
-  $('todayChip').addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: true });
+  function random() { go(function () { art.randomDay(); }, '随机翻到一幅'); }
+  $('btnRandom').addEventListener('click', random);
+  $('pageRandom').addEventListener('click', random);
+  $('pagePrev').addEventListener('click', prev);
+  $('pageNext').addEventListener('click', next);
+  $('todayChip').addEventListener('click', today);
+  $('viewToggle').addEventListener('click', toggleView);
+  $('curate').addEventListener('click', function () { openSheet(); });
+  page.querySelectorAll('[data-open]').forEach(function (button) {
+    button.addEventListener('click', function () { openSheet(button.dataset.open); });
+  });
 
   $('btnNextQuote').addEventListener('click', function () {
     LF.quotes.nextQuote();
@@ -551,27 +524,32 @@
   let tx = 0;
   let ty = 0;
   let tt = 0;
+  function tapPage() {
+    if (page.classList.contains('is-focused')) toggleView();
+    else openSheet();
+  }
   page.addEventListener('touchstart', function (e) {
-    if (e.touches.length !== 1) return;
+    if (e.touches.length !== 1) { tt = 0; return; }
     tx = e.touches[0].clientX;
     ty = e.touches[0].clientY;
     tt = Date.now();
   }, { passive: true });
   page.addEventListener('touchend', function (e) {
-    if (e.changedTouches.length !== 1 || sheet.classList.contains('is-open')) return;
+    if (!tt || e.target.closest('button') || e.changedTouches.length !== 1 || sheet.classList.contains('is-open')) return;
     const dx = e.changedTouches[0].clientX - tx;
     const dy = e.changedTouches[0].clientY - ty;
     const dt = Date.now() - tt;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) {
+      if (e.cancelable) e.preventDefault();
       if (dx < 0) next();
       else prev();
-    } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 400) {
-      openSheet();
     }
-  }, { passive: true });
-  page.addEventListener('click', function () {
-    if (Date.now() - tt < 600) return;
-    if (!sheet.classList.contains('is-open')) openSheet();
+  }, { passive: false });
+  // Let the browser issue one click for a tap. Opening on touchend also
+  // sent the synthesized click to the newly visible backdrop.
+  page.addEventListener('click', function (e) {
+    if (e.target.closest('button')) return;
+    if (!sheet.classList.contains('is-open')) tapPage();
   });
 
   window.addEventListener('keydown', function (e) {
@@ -579,7 +557,11 @@
     if (e.key === 'ArrowRight') next();
     else if (e.key === 'ArrowLeft') prev();
     else if (e.key === '0') today();
-    else if (e.key === 'Escape') closeSheet();
+    else if (e.key === 'Escape') {
+      if (sheet.classList.contains('is-open')) closeSheet();
+      else if (page.classList.contains('is-focused')) toggleView();
+    }
+    else if (e.key === ' ' && e.target.tagName === 'BUTTON' && !e.target.classList.contains('sheet-tab')) return;
     else if (e.key === ' ' || e.key === 'm' || e.key === 'M') {
       e.preventDefault();
       if (sheet.classList.contains('is-open')) closeSheet();
@@ -604,8 +586,8 @@
   });
   LF.quotes.onChange(function () { renderCaption(); });
 
-  window.addEventListener('resize', function () { applyLayout(captionContent().piece); resizeCanvas(); });
-  window.addEventListener('orientationchange', function () { setTimeout(function () { applyLayout(captionContent().piece); resizeCanvas(); }, 200); });
+  window.addEventListener('resize', function () { applyLayout(); resizeCanvas(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { applyLayout(); resizeCanvas(); }, 200); });
   if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(plate);
 
   // a one-pixel drift every few minutes so a static frame never burns in
@@ -635,8 +617,7 @@
 
   refreshLive();
   renderCalendar();
-  renderCaption(true);
-  resizeCanvas();
+  renderCaption();
   LF.weather.start();
   requestAnimationFrame(frame);
 })();

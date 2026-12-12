@@ -289,20 +289,19 @@
         const dw = Math.round(iw * s);
         const dh = Math.round(ih * s);
         r = { x: Math.round((w - dw) / 2), y: Math.round((h - dh) / 2), w: dw, h: dh };
-        g.shadowColor = dark ? 'rgba(0, 0, 0, 0.56)' : 'rgba(54, 40, 24, 0.19)';
-        g.shadowBlur = 24;
-        g.shadowOffsetY = 10;
-        g.fillStyle = dark ? '#0c0d0f' : '#d8cfc0';
-        g.fillRect(r.x, r.y, r.w, r.h);
-        g.shadowColor = 'transparent';
+        // Paint the narrow mount once with the artwork, leaving room for its shadow.
+        const rim = Math.round(pad * .5);
+        if (rim) {
+          g.shadowColor = dark ? 'rgba(0, 0, 0, .6)' : 'rgba(62, 45, 23, .23)';
+          g.shadowBlur = rim * dpr;
+          g.shadowOffsetY = rim * .36 * dpr;
+          g.fillStyle = dark ? '#383630' : '#fffdf8';
+          g.fillRect(r.x - rim, r.y - rim, r.w + rim * 2, r.h + rim * 2);
+          g.shadowColor = 'transparent';
+        }
         g.drawImage(entry.img, r.x, r.y, r.w, r.h);
-        // Fine gallery frame: crisp warm-umber outer molding + subtle inner keyline
-        g.strokeStyle = dark ? 'rgba(224, 210, 186, 0.24)' : 'rgba(56, 46, 36, 0.72)';
-        g.lineWidth = 2;
-        g.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-        g.strokeStyle = dark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(246, 239, 224, 0.42)';
-        g.lineWidth = 1;
-        g.strokeRect(r.x + 2.5, r.y + 2.5, r.w - 5, r.h - 5);
+        g.strokeStyle = dark ? 'rgba(224, 210, 186, .18)' : 'rgba(56, 43, 28, .25)';
+        g.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1);
       }
       return { canvas: c, rect: r };
     }
